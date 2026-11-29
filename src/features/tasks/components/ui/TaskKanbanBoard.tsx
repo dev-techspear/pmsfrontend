@@ -3,7 +3,7 @@ import { useDrag, useDrop, DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Task } from '@/api/services/tasks.service';
-import { useStatuses } from '@/features/masters/hooks/useMasters';
+import { useMasterLookups } from '@/features/masters/hooks/useMasters';
 import { useUpdateTask } from '@/features/tasks/hooks/useTasks';
 import { statusName } from '@/utils/statusHelpers';
 import { Clock, User, Layers, GripVertical } from 'lucide-react';
@@ -211,7 +211,11 @@ function KanbanColumn({ status, tasks, onDrop }: KanbanColumnProps) {
 }
 
 export function TaskKanbanBoard({ tasks }: KanbanViewProps) {
-    const { data: statuses = [] } = useStatuses();
+    // Columns are the task statuses (Open, In Progress, ...). /masters/statuses is the USER status list
+    // (Active, Inactive, ...), which made the board show the wrong columns.
+    const { data: statusData } = useMasterLookups('TaskStatus');
+    const statuses: { id: number; name: string }[] = (Array.isArray(statusData) ? statusData : (statusData as any)?.items ?? [])
+        .map((s: any) => ({ id: s.id, name: s.label || s.name || s.value || 'Unknown' }));
     const { mutate: updateTask } = useUpdateTask();
 
     const handleDrop = (taskId: number, statusId: number) => {
