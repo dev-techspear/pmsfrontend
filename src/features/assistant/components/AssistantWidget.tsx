@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { ASSISTANT } from '@/constants/constants';
-import type { AssistantMessageItem } from '../types/assistant.types';
+import type { AssistantMessageItem, ChatRequest } from '../types/assistant.types';
 import { getMockAssistantResponse } from '../mocks/assistantMocks';
 import { AssistantLauncher } from './AssistantLauncher';
 import { AssistantPanel } from './AssistantPanel';
@@ -31,43 +31,74 @@ export function AssistantWidget({ forceVisible = false, defaultOpen = false }: A
     setIsOpen(false);
   }, []);
 
-  const handleSend = useCallback(
-    async (overrideText?: string) => {
-      const text = (overrideText ?? inputValue).trim();
-      if (!text || isLoading) return;
+  const dispatchRequest = useCallback(
+    async (request: ChatRequest, userBubbleText?: string) => {
+      if (isLoading) return;
 
-      const userMsg: AssistantMessageItem = {
-        id: `user-${Date.now()}`,
-        role: 'user',
-        content: text,
-        created_at: new Date().toISOString(),
-      };
-
-      setMessages((prev) => [...prev, userMsg]);
-      if (!overrideText) {
-        setInputValue('');
+      if (userBubbleText) {
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `user-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            role: 'user',
+            content: userBubbleText,
+            created_at: new Date().toISOString(),
+          },
+        ]);
       }
-      setIsLoading(true);
 
+      setIsLoading(true);
       try {
-        if (!ASSISTANT.USE_MOCK) {
-          return;
-        }
-        const reply = await getMockAssistantResponse({ message: text });
-        const botMsg: AssistantMessageItem = {
-          id: `assistant-${Date.now()}`,
-          role: 'assistant',
-          content: reply.response,
-          response_type: reply.response_type,
-          data: reply.data,
-          created_at: new Date().toISOString(),
-        };
-        setMessages((prev) => [...prev, botMsg]);
+        if (!ASSISTANT.USE_MOCK) return;
+        const reply = await getMockAssistantResponse(request);
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `assistant-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            role: 'assistant',
+            content: reply.response,
+            response_type: reply.response_type,
+            data: reply.data,
+            created_at: new Date().toISOString(),
+          },
+        ]);
       } finally {
         setIsLoading(false);
       }
     },
-    [inputValue, isLoading]
+    [isLoading]
+  );
+
+  const handleSend = useCallback(
+    (overrideText?: string) => {
+      const text = (overrideText ?? inputValue).trim();
+      if (!text || isLoading) return;
+      if (!overrideText) setInputValue('');
+      void dispatchRequest({ message: text }, text);
+    },
+    [inputValue, isLoading, dispatchRequest]
+  );
+
+  const handleConfirmAction = useCallback(
+    (operationId: string) => {
+      void dispatchRequest({
+        message: '',
+        action: ASSISTANT.ACTIONS.CONFIRM,
+        operation_id: operationId,
+      });
+    },
+    [dispatchRequest]
+  );
+
+  const handleCancelAction = useCallback(
+    (operationId: string) => {
+      void dispatchRequest({
+        message: '',
+        action: ASSISTANT.ACTIONS.CANCEL,
+        operation_id: operationId,
+      });
+    },
+    [dispatchRequest]
   );
 
   const handleClearChat = useCallback(() => {
@@ -89,6 +120,8 @@ export function AssistantWidget({ forceVisible = false, defaultOpen = false }: A
         isLoading={isLoading}
         onInputChange={setInputValue}
         onSend={handleSend}
+        onConfirmAction={handleConfirmAction}
+        onCancelAction={handleCancelAction}
         onClearChat={handleClearChat}
         onClose={handleClose}
       />

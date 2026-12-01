@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Bot, Trash2, X } from 'lucide-react';
 import { ASSISTANT } from '@/constants/constants';
-import type { AssistantMessageItem } from '../types/assistant.types';
+import type { AssistantFormData, AssistantMessageItem } from '../types/assistant.types';
 import { AssistantMessageList } from './AssistantMessageList';
 import { AssistantInput } from './AssistantInput';
 
@@ -13,8 +13,11 @@ export interface AssistantPanelProps {
   isLoading: boolean;
   onInputChange: (value: string) => void;
   onSend: (overrideText?: string) => void;
+  onConfirmAction: (operationId: string) => void;
+  onCancelAction: (operationId: string) => void;
   onClearChat: () => void;
   onClose: () => void;
+  renderFormSlot?: (data: AssistantFormData, message: AssistantMessageItem) => React.ReactNode;
 }
 
 export function AssistantPanel({
@@ -25,8 +28,11 @@ export function AssistantPanel({
   isLoading,
   onInputChange,
   onSend,
+  onConfirmAction,
+  onCancelAction,
   onClearChat,
   onClose,
+  renderFormSlot,
 }: AssistantPanelProps) {
   const [confirmClear, setConfirmClear] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -144,6 +150,9 @@ export function AssistantPanel({
         messages={messages}
         isLoading={isLoading}
         onSelectPrompt={(prompt) => onSend(prompt)}
+        onConfirmAction={onConfirmAction}
+        onCancelAction={onCancelAction}
+        renderFormSlot={renderFormSlot}
       />
 
       <AssistantInput
