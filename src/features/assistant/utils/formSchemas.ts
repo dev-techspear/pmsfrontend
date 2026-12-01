@@ -212,7 +212,7 @@ export function validateIssueForm(
   const trimmed = values.bug_name.trim();
   if (!trimmed) {
     errs.bug_name = ASSISTANT.FORM_VALIDATION.BUG_NAME_REQUIRED;
-  } else if (trimmed.length < 3) {
+  } else if (trimmed.length < ASSISTANT.LIMITS.BUG_NAME_MIN_LENGTH) {
     errs.bug_name = ASSISTANT.FORM_VALIDATION.BUG_NAME_MIN;
   }
   if (values.estimated_hours && Number(values.estimated_hours) < 0) {
