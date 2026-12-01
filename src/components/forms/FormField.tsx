@@ -44,7 +44,7 @@ export function FormField({
         >
           {label}
           {required && (
-            <span className="text-red-500 font-bold ml-0.5 text-[14px] leading-none">*</span>
+            <span aria-hidden="true" className="text-red-500 font-bold ml-0.5 text-[14px] leading-none">*</span>
           )}
         </label>
       </div>

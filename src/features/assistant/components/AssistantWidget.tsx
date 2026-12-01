@@ -1,13 +1,26 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { ASSISTANT } from '@/constants/constants';
-import type { AssistantMessageItem, ChatRequest } from '../types/assistant.types';
+import type {
+  AssistantFormData,
+  AssistantMessageItem,
+  ChatRequest,
+} from '../types/assistant.types';
 import { getMockAssistantResponse } from '../mocks/assistantMocks';
+import { extractAssistantApiError } from '../utils/formHelpers';
 import { AssistantLauncher } from './AssistantLauncher';
 import { AssistantPanel } from './AssistantPanel';
+import { TaskChatForm } from './forms/TaskChatForm';
+import { TaskListChatForm } from './forms/TaskListChatForm';
 
 export interface AssistantWidgetProps {
   forceVisible?: boolean;
   defaultOpen?: boolean;
+}
+
+interface FormSubmissionErrorState {
+  messageId: string;
+  formError: string;
+  fieldErrors: Record<string, string>;
 }
 
 export function AssistantWidget({ forceVisible = false, defaultOpen = false }: AssistantWidgetProps) {
@@ -15,26 +28,22 @@ export function AssistantWidget({ forceVisible = false, defaultOpen = false }: A
   const [messages, setMessages] = useState<AssistantMessageItem[]>([]);
   const [inputValue, setInputValue] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [formErrorState, setFormErrorState] = useState<FormSubmissionErrorState | null>(null);
 
   const panelId = useId();
   const launcherRef = useRef<HTMLButtonElement>(null);
   const wasOpenRef = useRef(defaultOpen);
 
   useEffect(() => {
-    if (wasOpenRef.current && !isOpen) {
-      launcherRef.current?.focus();
-    }
+    if (wasOpenRef.current && !isOpen) launcherRef.current?.focus();
     wasOpenRef.current = isOpen;
   }, [isOpen]);
 
-  const handleClose = useCallback(() => {
-    setIsOpen(false);
-  }, []);
+  const handleClose = useCallback(() => setIsOpen(false), []);
 
   const dispatchRequest = useCallback(
-    async (request: ChatRequest, userBubbleText?: string) => {
+    async (request: ChatRequest, userBubbleText?: string, activeFormMessageId?: string) => {
       if (isLoading) return;
-
       if (userBubbleText) {
         setMessages((prev) => [
           ...prev,
@@ -46,11 +55,11 @@ export function AssistantWidget({ forceVisible = false, defaultOpen = false }: A
           },
         ]);
       }
-
       setIsLoading(true);
       try {
         if (!ASSISTANT.USE_MOCK) return;
         const reply = await getMockAssistantResponse(request);
+        setFormErrorState(null);
         setMessages((prev) => [
           ...prev,
           {
@@ -62,6 +71,15 @@ export function AssistantWidget({ forceVisible = false, defaultOpen = false }: A
             created_at: new Date().toISOString(),
           },
         ]);
+      } catch (err) {
+        if (activeFormMessageId) {
+          const parsed = extractAssistantApiError(err);
+          setFormErrorState({
+            messageId: activeFormMessageId,
+            formError: parsed.message,
+            fieldErrors: parsed.fieldErrors,
+          });
+        }
       } finally {
         setIsLoading(false);
       }
@@ -79,36 +97,44 @@ export function AssistantWidget({ forceVisible = false, defaultOpen = false }: A
     [inputValue, isLoading, dispatchRequest]
   );
 
-  const handleConfirmAction = useCallback(
-    (operationId: string) => {
-      void dispatchRequest({
-        message: '',
-        action: ASSISTANT.ACTIONS.CONFIRM,
-        operation_id: operationId,
-      });
+  const renderFormSlot = useCallback(
+    (data: AssistantFormData, message: AssistantMessageItem) => {
+      const activeErr = formErrorState?.messageId === message.id ? formErrorState : null;
+      const sharedProps = {
+        initialValues: data.prefill,
+        options: data.options,
+        fieldErrors: activeErr?.fieldErrors,
+        formError: activeErr?.formError ?? null,
+        pending: isLoading,
+        onSubmit: (formData: Record<string, unknown>) => {
+          void dispatchRequest(
+            {
+              message: '',
+              action: ASSISTANT.ACTIONS.SUBMIT_FORM,
+              form_data: { form_type: data.form_type, ...formData },
+            },
+            undefined,
+            message.id
+          );
+        },
+      };
+
+      if (data.form_type === ASSISTANT.FORM_TYPES.CREATE_TASK) {
+        return <TaskChatForm {...sharedProps} />;
+      }
+      if (data.form_type === ASSISTANT.FORM_TYPES.CREATE_TASKLIST) {
+        return <TaskListChatForm {...sharedProps} />;
+      }
+      return (
+        <div className="rounded-xl border border-border bg-mist px-3 py-2 text-xs text-slate dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-300">
+          {ASSISTANT.LABELS.UNSUPPORTED_FORM}
+        </div>
+      );
     },
-    [dispatchRequest]
+    [formErrorState, isLoading, dispatchRequest]
   );
 
-  const handleCancelAction = useCallback(
-    (operationId: string) => {
-      void dispatchRequest({
-        message: '',
-        action: ASSISTANT.ACTIONS.CANCEL,
-        operation_id: operationId,
-      });
-    },
-    [dispatchRequest]
-  );
-
-  const handleClearChat = useCallback(() => {
-    setMessages([]);
-  }, []);
-
-  // Until FI006 adds assistant-use permission gating, show only in dev unless explicitly previewed.
-  if (!forceVisible && !import.meta.env.DEV) {
-    return null;
-  }
+  if (!forceVisible && !import.meta.env.DEV) return null;
 
   return (
     <>
@@ -120,10 +146,18 @@ export function AssistantWidget({ forceVisible = false, defaultOpen = false }: A
         isLoading={isLoading}
         onInputChange={setInputValue}
         onSend={handleSend}
-        onConfirmAction={handleConfirmAction}
-        onCancelAction={handleCancelAction}
-        onClearChat={handleClearChat}
+        onConfirmAction={(operationId) =>
+          void dispatchRequest({ message: '', action: ASSISTANT.ACTIONS.CONFIRM, operation_id: operationId })
+        }
+        onCancelAction={(operationId) =>
+          void dispatchRequest({ message: '', action: ASSISTANT.ACTIONS.CANCEL, operation_id: operationId })
+        }
+        onClearChat={() => {
+          setMessages([]);
+          setFormErrorState(null);
+        }}
         onClose={handleClose}
+        renderFormSlot={renderFormSlot}
       />
       <AssistantLauncher
         ref={launcherRef}
