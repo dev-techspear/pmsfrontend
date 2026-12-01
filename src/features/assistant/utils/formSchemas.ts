@@ -41,7 +41,7 @@ export function validateTaskForm(
   const trimmedName = values.task_name.trim();
   if (!trimmedName) {
     errs.task_name = ASSISTANT.FORM_VALIDATION.TASK_NAME_REQUIRED;
-  } else if (trimmedName.length > 250) {
+  } else if (trimmedName.length > ASSISTANT.LIMITS.TASK_NAME_MAX_LENGTH) {
     errs.task_name = ASSISTANT.FORM_VALIDATION.TASK_NAME_MAX;
   }
   if (values.estimated_hours && Number(values.estimated_hours) < 0) {
