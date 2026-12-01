@@ -6,10 +6,13 @@ export interface AssistantLauncherProps {
   isOpen: boolean;
   onToggle: () => void;
   panelId: string;
+  allowed?: boolean;
 }
 
 export const AssistantLauncher = React.forwardRef<HTMLButtonElement, AssistantLauncherProps>(
-  ({ isOpen, onToggle, panelId }, ref) => {
+  ({ isOpen, onToggle, panelId, allowed = true }, ref) => {
+    if (!allowed) return null;
+
     const label = isOpen ? ASSISTANT.LABELS.LAUNCHER_CLOSE : ASSISTANT.LABELS.LAUNCHER_OPEN;
 
     return (

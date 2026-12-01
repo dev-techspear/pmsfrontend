@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useAuth } from '@/auth/AuthProvider';
 import { ASSISTANT } from '@/constants/constants';
+import { can } from '@/utils/permissions';
 import type { AssistantMessageItem } from '../types/assistant.types';
 import { getMockAssistantResponse } from '../mocks/assistantMocks';
 import { AssistantLauncher } from './AssistantLauncher';
@@ -11,6 +13,7 @@ export interface AssistantWidgetProps {
 }
 
 export function AssistantWidget({ forceVisible = false, defaultOpen = false }: AssistantWidgetProps) {
+  const { user } = useAuth();
   const [isOpen, setIsOpen] = useState(defaultOpen);
   const [messages, setMessages] = useState<AssistantMessageItem[]>([]);
   const [inputValue, setInputValue] = useState('');
@@ -74,8 +77,9 @@ export function AssistantWidget({ forceVisible = false, defaultOpen = false }: A
     setMessages([]);
   }, []);
 
-  // Until FI006 adds assistant-use permission gating, show only in dev unless explicitly previewed.
-  if (!forceVisible && !import.meta.env.DEV) {
+  const canUseAssistant = forceVisible || can.useAssistant(user?.role);
+
+  if (!canUseAssistant) {
     return null;
   }
 
@@ -95,6 +99,7 @@ export function AssistantWidget({ forceVisible = false, defaultOpen = false }: A
       <AssistantLauncher
         ref={launcherRef}
         isOpen={isOpen}
+        allowed={canUseAssistant}
         onToggle={() => setIsOpen((prev) => !prev)}
         panelId={panelId}
       />

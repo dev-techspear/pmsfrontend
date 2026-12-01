@@ -1,3 +1,5 @@
+import { ASSISTANT } from '@/constants/constants';
+
 export interface Permission {
   id: string;
   category: string;
@@ -45,4 +47,5 @@ export const availablePermissions: Permission[] = [
   { id: 'role-manage', category: 'Administration', name: 'Manage Roles', description: 'Create, edit and delete roles' },
   { id: 'automation-manage', category: 'Administration', name: 'Manage Automation', description: 'Create and manage automation rules' },
   { id: 'audit-view', category: 'Audit', name: 'View Audit Log', description: 'Read the audit log of changes made in the system' },
+  { id: ASSISTANT.PERMISSION, category: 'Assistant', name: 'Use the Assistant', description: 'Open and interact with the PMS Assistant' },
 ];
