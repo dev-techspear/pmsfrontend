@@ -9,8 +9,7 @@ import { getMockAssistantResponse } from '../mocks/assistantMocks';
 import { extractAssistantApiError } from '../utils/formHelpers';
 import { AssistantLauncher } from './AssistantLauncher';
 import { AssistantPanel } from './AssistantPanel';
-import { TaskChatForm } from './forms/TaskChatForm';
-import { TaskListChatForm } from './forms/TaskListChatForm';
+import { getAssistantFormComponent } from './forms/formRegistry';
 
 export interface AssistantWidgetProps {
   forceVisible?: boolean;
@@ -119,11 +118,9 @@ export function AssistantWidget({ forceVisible = false, defaultOpen = false }: A
         },
       };
 
-      if (data.form_type === ASSISTANT.FORM_TYPES.CREATE_TASK) {
-        return <TaskChatForm {...sharedProps} />;
-      }
-      if (data.form_type === ASSISTANT.FORM_TYPES.CREATE_TASKLIST) {
-        return <TaskListChatForm {...sharedProps} />;
+      const FormComponent = getAssistantFormComponent(data.form_type);
+      if (FormComponent) {
+        return <FormComponent {...sharedProps} />;
       }
       return (
         <div className="rounded-xl border border-border bg-mist px-3 py-2 text-xs text-slate dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-300">

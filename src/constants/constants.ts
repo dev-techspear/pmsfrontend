@@ -182,6 +182,7 @@ export const CHAT = {
 // PMS Assistant (AI chatbot) — mirrors frozen API contract & AppConstants.cs limits.
 const ASSISTANT_LIMITS = {
     TASK_NAME_MAX_LENGTH: 250,
+    BUG_NAME_MIN_LENGTH: 3,
 } as const;
 
 export const ASSISTANT = {
@@ -261,7 +262,7 @@ export const ASSISTANT = {
         DUE_BEFORE_START: 'Due date cannot be earlier than start date.',
         END_BEFORE_START: 'End date cannot be earlier than start date.',
         BUG_NAME_REQUIRED: 'Issue title is required.',
-        BUG_NAME_MIN: 'Minimum 3 characters required.',
+        BUG_NAME_MIN: `Minimum ${ASSISTANT_LIMITS.BUG_NAME_MIN_LENGTH} characters required.`,
         MILESTONE_NAME_REQUIRED: 'Milestone name is required.',
         ACCOUNT_NAME_REQUIRED: 'Account name is required.',
         PROJECT_NAME_REQUIRED: 'Project name is required.',

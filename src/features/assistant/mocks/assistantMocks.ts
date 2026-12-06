@@ -53,6 +53,21 @@ const MOCK_FORM_OPTIONS: Record<string, AssistantOptionItem[]> = {
     { id: 3, name: 'High' },
     { id: 4, name: 'Critical' },
   ],
+  severities: [
+    { id: 1, name: 'Low' },
+    { id: 2, name: 'Normal' },
+    { id: 3, name: 'High' },
+    { id: 4, name: 'Critical' },
+  ],
+  billing_models: [
+    { id: 'T&M', name: 'Time & Materials (T&M)' },
+    { id: 'Fixed', name: 'Fixed Bid' },
+    { id: 'Retainer', name: 'Retainer' },
+  ],
+  project_types: [
+    { id: 'external', name: 'External' },
+    { id: 'internal', name: 'Internal' },
+  ],
   users: [
     { id: 10, name: 'Asha Menon', email: 'asha@techspear.in' },
     { id: 11, name: 'Rohan Nair', email: 'rohan@techspear.in' },
@@ -60,9 +75,20 @@ const MOCK_FORM_OPTIONS: Record<string, AssistantOptionItem[]> = {
 };
 
 function handleMockFormSubmit(formData: Record<string, unknown>): ChatResponse {
-  const title = String(formData.task_name ?? formData.name ?? '').trim();
+  const title = String(
+    formData.task_name ?? formData.name ?? formData.project_name ?? formData.bug_name ?? formData.milestone_name ?? ''
+  ).trim();
   if (title.toLowerCase().includes('error') || title.toLowerCase().includes('duplicate')) {
-    const field = formData.task_name !== undefined ? 'task_name' : 'name';
+    const field =
+      formData.task_name !== undefined
+        ? 'task_name'
+        : formData.project_name !== undefined
+          ? 'project_name'
+          : formData.bug_name !== undefined
+            ? 'bug_name'
+            : formData.milestone_name !== undefined
+              ? 'milestone_name'
+              : 'name';
     const err: AssistantApiError = {
       error: {
         code: 'VALIDATION_ERROR',
@@ -116,6 +142,58 @@ export async function getMockAssistantResponse(request: ChatRequest): Promise<Ch
   }
 
   const text = request.message.trim().toLowerCase();
+
+  if (text.includes('unknown form')) {
+    return {
+      session_id: MOCK_SESSION_ID,
+      response_type: ASSISTANT.RESPONSE_TYPES.FORM,
+      response: 'Testing unknown form fallback:',
+      data: {
+        form_type: 'unknown_widget',
+        prefill: {},
+        options: {},
+      },
+    };
+  }
+
+  if (text.includes('create') && text.includes('project')) {
+    return {
+      session_id: MOCK_SESSION_ID,
+      response_type: ASSISTANT.RESPONSE_TYPES.FORM,
+      response: 'Fill in the project details below:',
+      data: {
+        form_type: ASSISTANT.FORM_TYPES.CREATE_PROJECT,
+        prefill: { billing_model: 'T&M', project_type: 'external' },
+        options: MOCK_FORM_OPTIONS,
+      },
+    };
+  }
+
+  if (text.includes('create') && (text.includes('issue') || text.includes('defect') || text.includes('bug'))) {
+    return {
+      session_id: MOCK_SESSION_ID,
+      response_type: ASSISTANT.RESPONSE_TYPES.FORM,
+      response: 'Fill in the issue details below:',
+      data: {
+        form_type: ASSISTANT.FORM_TYPES.CREATE_ISSUE,
+        prefill: { project_id: 1, severity_id: 3 },
+        options: MOCK_FORM_OPTIONS,
+      },
+    };
+  }
+
+  if (text.includes('create') && text.includes('milestone')) {
+    return {
+      session_id: MOCK_SESSION_ID,
+      response_type: ASSISTANT.RESPONSE_TYPES.FORM,
+      response: 'Fill in the milestone details below:',
+      data: {
+        form_type: ASSISTANT.FORM_TYPES.CREATE_MILESTONE,
+        prefill: { project_id: 1 },
+        options: MOCK_FORM_OPTIONS,
+      },
+    };
+  }
 
   if (text.includes('create') && (text.includes('task list') || text.includes('tasklist'))) {
     return {
