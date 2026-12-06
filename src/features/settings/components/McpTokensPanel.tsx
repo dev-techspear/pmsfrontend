@@ -4,6 +4,9 @@ import { format } from 'date-fns';
 import { Copy, KeyRound, Plus, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/forms/Button';
 import { TextInput } from '@/components/forms/TextInput';
+import { FormField } from '@/components/forms/FormField';
+import { api } from '@/api/client';
+import { MCP } from '@/constants/constants';
 import { useToast } from '@/providers/ToastContext';
 import {
   MCP_TOKEN_DEFAULT_LIFETIME_DAYS,
@@ -25,6 +28,10 @@ const errMsg = (e: unknown, fallback: string) => {
   return anyErr?.response?.data?.message || anyErr?.message || fallback;
 };
 
+/** The MCP server sits at the API root (not under /api/v1), on the same host as the API. */
+export const mcpEndpointUrl = () =>
+  new URL(MCP.ENDPOINT_PATH, new URL(String(api.defaults.baseURL ?? ''), window.location.origin).origin).toString();
+
 function SecretRevealModal({
   created,
   onClose,
@@ -43,7 +50,12 @@ function SecretRevealModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="MCP token created"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
+    >
       <div className="w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-8 shadow-2xl dark:border-slate-700 dark:bg-slate-900">
         <div className="mb-6 flex items-start justify-between gap-4">
           <div>
@@ -65,9 +77,14 @@ function SecretRevealModal({
             </Button>
           </div>
         </div>
-        <p className="mt-4 text-[13px] text-slate-500">
-          Use as <code className="rounded bg-slate-100 px-1 dark:bg-slate-800">Authorization: Bearer …</code> against the PMS MCP endpoint.
-        </p>
+        <div className="mt-4 space-y-1 text-[13px] text-slate-500">
+          <p>
+            Server URL: <code data-testid="mcp-endpoint" className="break-all rounded bg-slate-100 px-1 dark:bg-slate-800">{mcpEndpointUrl()}</code>
+          </p>
+          <p>
+            Send the token as <code className="rounded bg-slate-100 px-1 dark:bg-slate-800">Authorization: Bearer …</code>
+          </p>
+        </div>
         <div className="mt-8 flex justify-end">
           <Button type="button" variant="primary" className="!rounded-2xl px-6" onClick={onClose}>
             Done
@@ -82,7 +99,8 @@ export function McpTokensPanel() {
   const { showToast } = useToast();
   const queryClient = useQueryClient();
   const [name, setName] = useState('');
-  const [expiresInDays, setExpiresInDays] = useState(MCP_TOKEN_DEFAULT_LIFETIME_DAYS);
+  const [expiresInDays, setExpiresInDays] = useState<number>(MCP_TOKEN_DEFAULT_LIFETIME_DAYS);
+  const [scopeKey, setScopeKey] = useState<string>(MCP.DEFAULT_SCOPE_KEY);
   const [nameError, setNameError] = useState('');
   const [created, setCreated] = useState<McpTokenCreated | null>(null);
 
@@ -97,6 +115,7 @@ export function McpTokensPanel() {
       setCreated(row);
       setName('');
       setExpiresInDays(MCP_TOKEN_DEFAULT_LIFETIME_DAYS);
+      setScopeKey(MCP.DEFAULT_SCOPE_KEY);
       queryClient.invalidateQueries({ queryKey: ['mcp', 'tokens'] });
       showToast('success', 'Created', 'MCP token created. Copy it before closing the dialog.');
     },
@@ -120,11 +139,12 @@ export function McpTokensPanel() {
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
-      setNameError('A name is required.');
+      setNameError(MCP.NAME_REQUIRED_MESSAGE);
       return;
     }
     setNameError('');
-    createMutation.mutate({ name: name.trim(), expires_in_days: expiresInDays });
+    const scopes = [...(MCP.SCOPE_OPTIONS.find((o) => o.key === scopeKey)?.scopes ?? [MCP.SCOPES.READ])];
+    createMutation.mutate({ name: name.trim(), expires_in_days: expiresInDays, scopes });
   };
 
   return (
@@ -132,7 +152,7 @@ export function McpTokensPanel() {
       <div className="mb-10">
         <h1 className="text-3xl font-black tracking-tight text-slate-900 dark:text-white">MCP access</h1>
         <p className="mt-2 text-[15px] text-slate-500">
-          Create personal access tokens for IDE MCP clients. The full token is shown once at creation.
+          Create personal access tokens for IDE MCP clients. The full token is shown once at creation. Read only is the safe default; choose read and write only for a client you trust to change data.
         </p>
       </div>
 
@@ -140,20 +160,34 @@ export function McpTokensPanel() {
         onSubmit={submit}
         className="mb-10 space-y-6 rounded-3xl border border-slate-100 bg-slate-50/50 p-8 dark:border-slate-800 dark:bg-slate-800/20"
       >
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-          <div className="space-y-2">
-            <label className="text-[12px] font-black uppercase tracking-widest text-slate-500">Name</label>
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
+          <FormField label="Name" htmlFor="mcp-token-name" required error={nameError || null}>
             <TextInput
+              id="mcp-token-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Cursor on laptop"
+              aria-required="true"
               className="h-12 rounded-xl border-slate-200 dark:border-slate-700"
             />
-            {nameError ? <p className="text-[12px] font-medium text-red-500">{nameError}</p> : null}
-          </div>
-          <div className="space-y-2">
-            <label className="text-[12px] font-black uppercase tracking-widest text-slate-500">Expires in</label>
+          </FormField>
+          <FormField label="Access" htmlFor="mcp-token-scope">
             <select
+              id="mcp-token-scope"
+              value={scopeKey}
+              onChange={(e) => setScopeKey(e.target.value)}
+              className="h-12 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-[14px] text-slate-700 outline-none focus:border-brand-teal-500 focus:ring-2 focus:ring-brand-teal-500/50 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-200"
+            >
+              {MCP.SCOPE_OPTIONS.map((opt) => (
+                <option key={opt.key} value={opt.key}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </FormField>
+          <FormField label="Expires in" htmlFor="mcp-token-expiry">
+            <select
+              id="mcp-token-expiry"
               value={expiresInDays}
               onChange={(e) => setExpiresInDays(Number(e.target.value))}
               className="h-12 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-[14px] text-slate-700 outline-none focus:border-brand-teal-500 focus:ring-2 focus:ring-brand-teal-500/50 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-200"
@@ -164,7 +198,7 @@ export function McpTokensPanel() {
                 </option>
               ))}
             </select>
-          </div>
+          </FormField>
         </div>
         <Button
           type="submit"
