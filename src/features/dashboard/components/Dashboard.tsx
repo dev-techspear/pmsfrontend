@@ -21,6 +21,7 @@ import { useAuth } from '@/auth/AuthProvider';
 import { ROLES, can } from '@/utils/permissions';
 import { TimelineChart, type TimelineItem } from '@/components/charts/TimelineChart';
 import { TIMELINE_PROJECT_TYPE_INTERNAL } from '@/constants/timeline';
+import { TASK_STATUS_COLORS, PROJECT_STATUS_COLORS, ISSUE_SEVERITY_COLORS, DASHBOARD_FALLBACK_COLOR } from '@/constants/dashboard';
 
 const getArrayData = (res: any) => {
   if (Array.isArray(res)) return res;
@@ -145,109 +146,46 @@ export function Dashboard() {
   }, []);
 
   const fetchDashboardData = async () => {
-    const getVal = (val: any) => {
-      if (!val) return 'Medium';
-      if (typeof val === 'object') {
-        return val.label || val.name || val.value || 'Medium';
-      }
-      return val;
-    };
-
+    // Every number here is counted by the API over everything the user can see (GET /reports/summary).
+    // It used to be counted in the browser from the first 200 rows of each list, which under-counted
+    // and showed 0 hours logged.
     try {
-      const [resSummary, resTasks, resProjects, resIssues] = await Promise.allSettled([
+      const [resSummary, resProjects] = await Promise.allSettled([
         reportsService.getSummary(),
-        tasksService.getTasks({ skip: 0, limit: 200 }),
-        projectsService.getProjects({ skip: 0, limit: 200 }),
-        issuesService.getIssues({ skip: 0, limit: 200 })
+        projectsService.getProjects({ skip: 0, limit: 3 }),
       ]);
 
-      const tasksRaw = getArrayData(resTasks.status === 'fulfilled' ? resTasks.value : []);
-      const projectsRaw = getArrayData(resProjects.status === 'fulfilled' ? resProjects.value : []);
-      const issuesRaw = getArrayData(resIssues.status === 'fulfilled' ? resIssues.value : []);
+      if (resProjects.status === 'fulfilled') setRecentProjects(getArrayData(resProjects.value).slice(0, 3));
 
-      const canViewAllReports = can.viewReports(user?.role);
+      if (resSummary.status !== 'fulfilled') {
+        showToast('error', 'Dashboard', 'Could not load the dashboard figures.');
+        setKpiCards([]);
+        return;
+      }
+      const summary = resSummary.value;
 
-      let tasks = tasksRaw;
-      let projects = projectsRaw;
-      let issues = issuesRaw;
+      setTaskStatusData(summary.task_status_counts.map(({ name, count }) => ({
+        name, value: count, color: TASK_STATUS_COLORS[name] || DASHBOARD_FALLBACK_COLOR,
+      })));
+      setPhaseStatusData(summary.project_status_counts.map(({ name, count }, i) => ({
+        name, value: count, color: PROJECT_STATUS_COLORS[i % PROJECT_STATUS_COLORS.length],
+      })));
+      setIssueSeverityData(summary.open_issue_severity_counts.map(({ name, count }) => ({
+        severity: name, count, fill: ISSUE_SEVERITY_COLORS[name] || DASHBOARD_FALLBACK_COLOR,
+      })));
+      setProjectTaskProgressData(summary.project_task_progress.map(p => ({
+        name: p.name.length > 15 ? p.name.substring(0, 15) + '...' : p.name,
+        total: p.total,
+        completed: p.completed,
+      })));
 
-
-
-      let summary = (resSummary.status === 'fulfilled' && resSummary.value) ? resSummary.value : {
-        total_projects: projects.length,
-        active_projects: projects.filter((p: any) => !['Completed', 'Closed'].includes(p.status_master?.name || p.status || '')).length,
-        total_tasks: tasks.length,
-        completed_tasks: tasks.filter((t: any) => t.status_master?.name === 'Completed' || t.status?.name === 'Completed').length,
-        total_issues: issues.length,
-        open_issues: issues.filter((i: any) => !['Completed', 'Closed', 'Resolved'].includes(i.status_master?.name || i.status || '')).length,
-        total_hours_logged: 0
-      };
-
-      setRecentProjects(projects.slice(0, 3));
-
-      const tStats: Record<string, number> = {};
-      tasks.forEach((t: any) => {
-        const n = getVal(t.status_master || t.status || 'Pending');
-        tStats[n] = (tStats[n] || 0) + 1;
-      });
-      const tColors: Record<string, string> = { 'Pending': '#94A3B8', 'In Progress': '#3B82F6', 'Completed': '#10B981', 'Blocked': '#F43F5E' };
-      setTaskStatusData(Object.entries(tStats).map(([name, value]) => ({ name, value, color: tColors[name] || '#8B5CF6' })));
-
-      const pStats: Record<string, number> = {};
-      projects.forEach((p: any) => {
-        const n = getVal(p.status_master || p.status || 'Planning');
-        pStats[n] = (pStats[n] || 0) + 1;
-      });
-      const pColors = ['#04436E', '#2F833A', '#068799', '#84B424', '#5B6B7C', '#E6EFF6'];
-      setPhaseStatusData(Object.entries(pStats).map(([name, value], i) => ({ name, value, color: pColors[i % pColors.length] })));
-
-
-
-      const iStats: Record<string, number> = { Critical: 0, High: 0, Medium: 0, Low: 0 };
-      issues.forEach((i: any) => {
-        const sRaw = i.severity_master || i.severity;
-        const pRaw = i.priority_master || i.priority;
-        const s = getVal(sRaw);
-        const p = getVal(pRaw);
-
-
-        const rawKey = String(s || p || 'Medium');
-        const n = rawKey.charAt(0).toUpperCase() + rawKey.slice(1).toLowerCase();
-
-        if (iStats[n] !== undefined) {
-          iStats[n] = (iStats[n] || 0) + 1;
-        } else {
-
-          iStats['Medium'] = (iStats['Medium'] || 0) + 1;
-        }
-      });
-      const iColors: Record<string, string> = { Critical: '#C62828', High: '#B45309', Medium: '#04436E', Low: '#2F833A' };
-      setIssueSeverityData(Object.entries(iStats).map(([severity, count]) => ({ severity, count, fill: iColors[severity] || '#5B6B7C' })));
-
-      const completionRate = summary.total_tasks > 0
-        ? Math.round((summary.completed_tasks / summary.total_tasks) * 100) : 0;
-
-      const activeProjectsWithTasks = projects
-        .filter((p: any) => p.status !== 'Completed' && p.status !== 'Closed')
-        .map((p: any) => {
-          const pTasks = tasks.filter((t: any) => t.project_id === p.id || t.project?.id === p.id);
-          const completedCount = pTasks.filter((t: any) => t.status?.name === 'Completed').length;
-          return {
-            name: (p.project_name || p.name || 'Untitled').substring(0, 15) + ((p.project_name || p.name || '').length > 15 ? '...' : ''),
-            total: pTasks.length,
-            completed: completedCount,
-          };
-        })
-        .sort((a: any, b: any) => b.total - a.total)
-        .slice(0, 8);
-      setProjectTaskProgressData(activeProjectsWithTasks);
-
+      const completionRate = summary.completion_rate;
       const kpiDefs = [
-        { title: 'Active Projects', value: String(summary.active_projects || 0), change: `${summary.total_projects || 0} total projects`, trend: 'up', icon: <FolderKanban className="w-5 h-5" />, gradient: '#04436E' },
-        { title: 'Total Tasks', value: String(summary.total_tasks || 0), change: `${summary.completed_tasks || 0} completed`, trend: 'up', icon: <CheckCircle className="w-5 h-5" />, gradient: '#2F833A' },
-        { title: 'Open Issues', value: String(summary.open_issues || 0), change: 'Requires attention', trend: 'down', icon: <AlertCircle className="w-5 h-5" />, gradient: '#C62828' },
-        { title: 'Hours Logged', value: (summary.total_hours_logged || 0).toFixed(1), change: 'This period', trend: 'up', icon: <Clock className="w-5 h-5" />, gradient: '#068799' },
-        { title: 'Completion Rate', value: `${completionRate}%`, change: `${summary.completed_tasks || 0}/${summary.total_tasks || 0} tasks done`, trend: completionRate >= 50 ? 'up' : 'down', icon: <TrendingUp className="w-5 h-5" />, gradient: '#84B424' },
+        { title: 'Active Projects', value: String(summary.active_projects), change: `${summary.total_projects} total projects`, trend: 'up', icon: <FolderKanban className="w-5 h-5" />, gradient: '#04436E' },
+        { title: 'Total Tasks', value: String(summary.total_tasks), change: `${summary.completed_tasks} completed`, trend: 'up', icon: <CheckCircle className="w-5 h-5" />, gradient: '#2F833A' },
+        { title: 'Open Issues', value: String(summary.open_issues), change: `${summary.total_issues} total issues`, trend: 'down', icon: <AlertCircle className="w-5 h-5" />, gradient: '#C62828' },
+        { title: 'Hours Logged', value: summary.total_hours_logged.toFixed(1), change: 'All time', trend: 'up', icon: <Clock className="w-5 h-5" />, gradient: '#068799' },
+        { title: 'Completion Rate', value: `${completionRate}%`, change: `${summary.completed_tasks}/${summary.total_tasks - summary.cancelled_tasks} tasks done (cancelled excluded)`, trend: completionRate >= 50 ? 'up' : 'down', icon: <TrendingUp className="w-5 h-5" />, gradient: '#84B424' },
       ];
       setKpiCards(kpiDefs as any);
     } catch (e) {

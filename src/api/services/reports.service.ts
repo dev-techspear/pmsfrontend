@@ -1,14 +1,25 @@
 import { api } from '@/api/client';
 
+export interface DashboardCount {
+    name: string;
+    count: number;
+}
+
+/** GET /reports/summary: counted by the API over everything the signed-in user can see. */
 export interface ReportSummary {
     total_projects: number;
     active_projects: number;
     total_tasks: number;
     completed_tasks: number;
+    cancelled_tasks: number;
+    completion_rate: number;
     total_issues: number;
     open_issues: number;
     total_hours_logged: number;
-    total_milestones?: number;
+    task_status_counts: DashboardCount[];
+    project_status_counts: DashboardCount[];
+    open_issue_severity_counts: DashboardCount[];
+    project_task_progress: { project_id: number; name: string; total: number; completed: number }[];
 }
 
 export interface ProjectReport {
