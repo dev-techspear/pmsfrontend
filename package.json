@@ -28,7 +28,7 @@
     "framer-motion": "^12.38.0",
     "lodash.debounce": "^4.0.8",
     "lucide-react": "^0.487.0",
-    "primeicons": "^7.0.0",
+    "primeicons": "^8.1.0",
     "primereact": "^10.9.7",
     "react-dnd": "16.0.1",
     "react-dnd-html5-backend": "16.0.1",
