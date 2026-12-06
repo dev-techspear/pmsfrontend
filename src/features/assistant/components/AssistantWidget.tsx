@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useAuth } from '@/auth/AuthProvider';
 import { ASSISTANT } from '@/constants/constants';
+import { can } from '@/utils/permissions';
 import type {
   AssistantFormData,
   AssistantMessageItem,
@@ -23,6 +25,7 @@ interface FormSubmissionErrorState {
 }
 
 export function AssistantWidget({ forceVisible = false, defaultOpen = false }: AssistantWidgetProps) {
+  const { user } = useAuth();
   const [isOpen, setIsOpen] = useState(defaultOpen);
   const [messages, setMessages] = useState<AssistantMessageItem[]>([]);
   const [inputValue, setInputValue] = useState('');
@@ -131,7 +134,11 @@ export function AssistantWidget({ forceVisible = false, defaultOpen = false }: A
     [formErrorState, isLoading, dispatchRequest]
   );
 
-  if (!forceVisible && !import.meta.env.DEV) return null;
+  const canUseAssistant = forceVisible || can.useAssistant(user?.role);
+
+  if (!canUseAssistant) {
+    return null;
+  }
 
   return (
     <>
@@ -159,6 +166,7 @@ export function AssistantWidget({ forceVisible = false, defaultOpen = false }: A
       <AssistantLauncher
         ref={launcherRef}
         isOpen={isOpen}
+        allowed={canUseAssistant}
         onToggle={() => setIsOpen((prev) => !prev)}
         panelId={panelId}
       />

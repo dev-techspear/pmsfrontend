@@ -10,7 +10,7 @@ import { SectionLoadingIndicator } from '@/components/feedback/Loader/SectionLoa
 import {
     Shield, Check, X, Save, RotateCcw,
     ChevronRight, ChevronDown, Lock, Info,
-    LayoutGrid, ListTodo, Bug, Clock, Users, BarChart3, Settings
+    LayoutGrid, ListTodo, Bug, Clock, Users, BarChart3, Settings, Bot
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Dropdown } from 'primereact/dropdown';
@@ -26,6 +26,7 @@ const categoryIcons: Record<string, any> = {
     'Users': <Users size={16} />,
     'Teams': <Users size={16} />,
     'Reports': <BarChart3 size={16} />,
+    'Assistant': <Bot size={16} />,
     'Administration': <Settings size={16} />,
 };
 

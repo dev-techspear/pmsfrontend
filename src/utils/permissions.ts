@@ -1,3 +1,5 @@
+import { ASSISTANT } from '@/constants/constants';
+
 export const ROLES = {
   ADMIN: 'Admin',
   TEAM_LEAD: 'Team Lead',
@@ -108,6 +110,7 @@ export const can = {
   viewRoles: (role?: UserRole | null) => checkPermission(role, 'role-manage'),
 
   syncUsersFromAzure: (role?: UserRole | null) => checkPermission(role, 'automation-manage'),
+  useAssistant: (role?: UserRole | null) => checkPermission(role, ASSISTANT.PERMISSION),
 };
 
 export const settingsTabs = {
