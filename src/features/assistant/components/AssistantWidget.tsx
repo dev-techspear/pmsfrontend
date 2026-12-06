@@ -5,8 +5,8 @@ import { can } from '@/utils/permissions';
 import type {
   AssistantFormData,
   AssistantMessageItem,
-  ChatRequest,
 } from '../types/assistant.types';
+import { useAssistant } from '../hooks/useAssistant';
 import { getMockAssistantResponse } from '../mocks/assistantMocks';
 import { extractAssistantApiError } from '../utils/formHelpers';
 import { AssistantLauncher } from './AssistantLauncher';
@@ -27,14 +27,28 @@ interface FormSubmissionErrorState {
 export function AssistantWidget({ forceVisible = false, defaultOpen = false }: AssistantWidgetProps) {
   const { user } = useAuth();
   const [isOpen, setIsOpen] = useState(defaultOpen);
-  const [messages, setMessages] = useState<AssistantMessageItem[]>([]);
   const [inputValue, setInputValue] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const [formErrorState, setFormErrorState] = useState<FormSubmissionErrorState | null>(null);
+  const [mockMessages, setMockMessages] = useState<AssistantMessageItem[]>([]);
+  const [mockLoading, setMockLoading] = useState(false);
+  const [mockFormErrorState, setMockFormErrorState] = useState<FormSubmissionErrorState | null>(
+    null
+  );
 
   const panelId = useId();
   const launcherRef = useRef<HTMLButtonElement>(null);
   const wasOpenRef = useRef(defaultOpen);
+
+  const canUseAssistant = forceVisible || can.useAssistant(user?.role);
+  const useLiveApi = !ASSISTANT.USE_MOCK;
+
+  const {
+    messages: liveMessages,
+    isLoading: liveLoading,
+    formErrorState: liveFormErrorState,
+    isUnavailable,
+    send,
+    clearChat,
+  } = useAssistant({ enabled: useLiveApi && canUseAssistant });
 
   useEffect(() => {
     if (wasOpenRef.current && !isOpen) launcherRef.current?.focus();
@@ -43,11 +57,15 @@ export function AssistantWidget({ forceVisible = false, defaultOpen = false }: A
 
   const handleClose = useCallback(() => setIsOpen(false), []);
 
-  const dispatchRequest = useCallback(
-    async (request: ChatRequest, userBubbleText?: string, activeFormMessageId?: string) => {
-      if (isLoading) return;
+  const dispatchMockRequest = useCallback(
+    async (
+      request: Parameters<typeof getMockAssistantResponse>[0],
+      userBubbleText?: string,
+      activeFormMessageId?: string
+    ) => {
+      if (mockLoading) return;
       if (userBubbleText) {
-        setMessages((prev) => [
+        setMockMessages((prev) => [
           ...prev,
           {
             id: `user-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -57,12 +75,11 @@ export function AssistantWidget({ forceVisible = false, defaultOpen = false }: A
           },
         ]);
       }
-      setIsLoading(true);
+      setMockLoading(true);
       try {
-        if (!ASSISTANT.USE_MOCK) return;
         const reply = await getMockAssistantResponse(request);
-        setFormErrorState(null);
-        setMessages((prev) => [
+        setMockFormErrorState(null);
+        setMockMessages((prev) => [
           ...prev,
           {
             id: `assistant-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -76,27 +93,35 @@ export function AssistantWidget({ forceVisible = false, defaultOpen = false }: A
       } catch (err) {
         if (activeFormMessageId) {
           const parsed = extractAssistantApiError(err);
-          setFormErrorState({
+          setMockFormErrorState({
             messageId: activeFormMessageId,
             formError: parsed.message,
             fieldErrors: parsed.fieldErrors,
           });
         }
       } finally {
-        setIsLoading(false);
+        setMockLoading(false);
       }
     },
-    [isLoading]
+    [mockLoading]
   );
+
+  const messages = useLiveApi ? liveMessages : mockMessages;
+  const isLoading = useLiveApi ? liveLoading : mockLoading;
+  const formErrorState = useLiveApi ? liveFormErrorState : mockFormErrorState;
 
   const handleSend = useCallback(
     (overrideText?: string) => {
       const text = (overrideText ?? inputValue).trim();
       if (!text || isLoading) return;
       if (!overrideText) setInputValue('');
-      void dispatchRequest({ message: text }, text);
+      if (useLiveApi) {
+        void send({ message: text }, { userBubbleText: text });
+        return;
+      }
+      void dispatchMockRequest({ message: text }, text);
     },
-    [inputValue, isLoading, dispatchRequest]
+    [inputValue, isLoading, useLiveApi, send, dispatchMockRequest]
   );
 
   const renderFormSlot = useCallback(
@@ -109,15 +134,16 @@ export function AssistantWidget({ forceVisible = false, defaultOpen = false }: A
         formError: activeErr?.formError ?? null,
         pending: isLoading,
         onSubmit: (formData: Record<string, unknown>) => {
-          void dispatchRequest(
-            {
-              message: '',
-              action: ASSISTANT.ACTIONS.SUBMIT_FORM,
-              form_data: { form_type: data.form_type, ...formData },
-            },
-            undefined,
-            message.id
-          );
+          const request = {
+            message: '',
+            action: ASSISTANT.ACTIONS.SUBMIT_FORM,
+            form_data: { form_type: data.form_type, ...formData },
+          };
+          if (useLiveApi) {
+            void send(request, { activeFormMessageId: message.id });
+            return;
+          }
+          void dispatchMockRequest(request, undefined, message.id);
         },
       };
 
@@ -131,12 +157,10 @@ export function AssistantWidget({ forceVisible = false, defaultOpen = false }: A
         </div>
       );
     },
-    [formErrorState, isLoading, dispatchRequest]
+    [formErrorState, isLoading, useLiveApi, send, dispatchMockRequest]
   );
 
-  const canUseAssistant = forceVisible || can.useAssistant(user?.role);
-
-  if (!canUseAssistant) {
+  if (!canUseAssistant || (useLiveApi && isUnavailable)) {
     return null;
   }
 
@@ -150,15 +174,37 @@ export function AssistantWidget({ forceVisible = false, defaultOpen = false }: A
         isLoading={isLoading}
         onInputChange={setInputValue}
         onSend={handleSend}
-        onConfirmAction={(operationId) =>
-          void dispatchRequest({ message: '', action: ASSISTANT.ACTIONS.CONFIRM, operation_id: operationId })
-        }
-        onCancelAction={(operationId) =>
-          void dispatchRequest({ message: '', action: ASSISTANT.ACTIONS.CANCEL, operation_id: operationId })
-        }
+        onConfirmAction={(operationId) => {
+          const request = {
+            message: '',
+            action: ASSISTANT.ACTIONS.CONFIRM,
+            operation_id: operationId,
+          };
+          if (useLiveApi) {
+            void send(request);
+            return;
+          }
+          void dispatchMockRequest(request);
+        }}
+        onCancelAction={(operationId) => {
+          const request = {
+            message: '',
+            action: ASSISTANT.ACTIONS.CANCEL,
+            operation_id: operationId,
+          };
+          if (useLiveApi) {
+            void send(request);
+            return;
+          }
+          void dispatchMockRequest(request);
+        }}
         onClearChat={() => {
-          setMessages([]);
-          setFormErrorState(null);
+          if (useLiveApi) {
+            void clearChat();
+            return;
+          }
+          setMockMessages([]);
+          setMockFormErrorState(null);
         }}
         onClose={handleClose}
         renderFormSlot={renderFormSlot}

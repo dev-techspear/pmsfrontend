@@ -12,7 +12,10 @@ import {
   buildIssuePayload,
   validateIssueForm,
 } from '../../utils/formSchemas';
+import { isFieldRequired } from '../../utils/requiredFields';
 import { AssistantFormFrame } from './AssistantFormFrame';
+
+const FORM_TYPE = ASSISTANT.FORM_TYPES.CREATE_ISSUE;
 
 export function IssueChatForm({
   initialValues,
@@ -47,15 +50,20 @@ export function IssueChatForm({
       onSubmit={handleSubmit}
       onCancel={onCancel}
     >
-      <FormField label={ASSISTANT.FORM_FIELD_LABELS.BUG_NAME} htmlFor={`${idPrefix}-bug_name`} required error={errors.bug_name}>
+      <FormField
+        label={ASSISTANT.FORM_FIELD_LABELS.BUG_NAME}
+        htmlFor={`${idPrefix}-bug_name`}
+        required={isFieldRequired(FORM_TYPE, 'bug_name')}
+        error={errors.bug_name}
+      >
         <TextInput
           id={`${idPrefix}-bug_name`}
           value={values.bug_name}
           onChange={(e) => setFieldValue('bug_name', e.target.value)}
           onBlur={() => handleBlur('bug_name')}
           isInvalid={!!errors.bug_name}
-          required
-          aria-required="true"
+          required={isFieldRequired(FORM_TYPE, 'bug_name')}
+          aria-required={isFieldRequired(FORM_TYPE, 'bug_name') ? 'true' : undefined}
           disabled={pending}
         />
       </FormField>

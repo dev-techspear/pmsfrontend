@@ -12,7 +12,10 @@ import {
   buildTaskListPayload,
   validateTaskListForm,
 } from '../../utils/formSchemas';
+import { isFieldRequired } from '../../utils/requiredFields';
 import { AssistantFormFrame } from './AssistantFormFrame';
+
+const FORM_TYPE = ASSISTANT.FORM_TYPES.CREATE_TASKLIST;
 
 export function TaskListChatForm({
   initialValues,
@@ -47,7 +50,7 @@ export function TaskListChatForm({
       <FormField
         label={ASSISTANT.FORM_FIELD_LABELS.TASK_LIST_NAME}
         htmlFor={`${idPrefix}-name`}
-        required
+        required={isFieldRequired(FORM_TYPE, 'name')}
         error={errors.name}
       >
         <TextInput
@@ -56,8 +59,8 @@ export function TaskListChatForm({
           onChange={(e) => setFieldValue('name', e.target.value)}
           onBlur={() => handleBlur('name')}
           isInvalid={!!errors.name}
-          required
-          aria-required="true"
+          required={isFieldRequired(FORM_TYPE, 'name')}
+          aria-required={isFieldRequired(FORM_TYPE, 'name') ? 'true' : undefined}
           disabled={pending}
         />
       </FormField>
@@ -65,7 +68,7 @@ export function TaskListChatForm({
       <FormField
         label={ASSISTANT.FORM_FIELD_LABELS.PROJECT}
         htmlFor={`${idPrefix}-project_id`}
-        required
+        required={isFieldRequired(FORM_TYPE, 'project_id')}
         error={errors.project_id}
       >
         <DropdownSelect
@@ -78,7 +81,7 @@ export function TaskListChatForm({
           }}
           onBlur={() => handleBlur('project_id')}
           isInvalid={!!errors.project_id}
-          aria-required="true"
+          aria-required={isFieldRequired(FORM_TYPE, 'project_id') ? 'true' : undefined}
           disabled={pending}
         />
       </FormField>

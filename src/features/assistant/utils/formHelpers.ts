@@ -80,7 +80,20 @@ export function extractAssistantApiError(err: unknown): {
   message: string;
   fieldErrors: Record<string, string>;
 } {
-  const apiErr = err as AssistantApiError | undefined;
+  if (err && typeof err === 'object' && 'fieldErrors' in err && 'message' in err) {
+    const typed = err as { message: string; fieldErrors?: Record<string, string> };
+    return {
+      message: typed.message || 'Request failed. Please check your input.',
+      fieldErrors: typed.fieldErrors ?? {},
+    };
+  }
+
+  const maybeAxios = err as { response?: { data?: AssistantApiError } } | undefined;
+  const apiErr =
+    (err as AssistantApiError | undefined)?.error
+      ? (err as AssistantApiError)
+      : maybeAxios?.response?.data;
+
   const message = apiErr?.error?.message ?? 'Request failed. Please check your input.';
   const fieldErrors: Record<string, string> = {};
   for (const detail of apiErr?.error?.details ?? []) {

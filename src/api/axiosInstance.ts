@@ -82,14 +82,19 @@ api.interceptors.response.use(
     },
     (error) => {
         const status = error.response?.status;
+        const requestUrl = String(error.config?.url ?? '');
+        const isAssistantPath = requestUrl.includes('/assistant');
+        const quietAssistantDenial =
+            isAssistantPath && (status === 403 || status === 404);
 
         if (status === 401) {
             // Session expired or invalid token — clear and redirect to login
             localStorage.removeItem(TOKEN_KEY);
             window.location.href = '/login';
-        } else {
+        } else if (!quietAssistantDenial) {
             // Dispatch global error event consumed by useApiErrorToast hook
             const message =
+                error.response?.data?.error?.message ||
                 error.response?.data?.detail  ||
                 error.response?.data?.message ||
                 error.message                 ||

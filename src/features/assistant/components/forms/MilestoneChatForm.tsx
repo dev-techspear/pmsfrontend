@@ -12,7 +12,10 @@ import {
   buildMilestonePayload,
   validateMilestoneForm,
 } from '../../utils/formSchemas';
+import { isFieldRequired } from '../../utils/requiredFields';
 import { AssistantFormFrame } from './AssistantFormFrame';
+
+const FORM_TYPE = ASSISTANT.FORM_TYPES.CREATE_MILESTONE;
 
 export function MilestoneChatForm({
   initialValues,
@@ -45,15 +48,20 @@ export function MilestoneChatForm({
       onSubmit={handleSubmit}
       onCancel={onCancel}
     >
-      <FormField label={ASSISTANT.FORM_FIELD_LABELS.MILESTONE_NAME} htmlFor={`${idPrefix}-milestone_name`} required error={errors.milestone_name}>
+      <FormField
+        label={ASSISTANT.FORM_FIELD_LABELS.MILESTONE_NAME}
+        htmlFor={`${idPrefix}-milestone_name`}
+        required={isFieldRequired(FORM_TYPE, 'milestone_name')}
+        error={errors.milestone_name}
+      >
         <TextInput
           id={`${idPrefix}-milestone_name`}
           value={values.milestone_name}
           onChange={(e) => setFieldValue('milestone_name', e.target.value)}
           onBlur={() => handleBlur('milestone_name')}
           isInvalid={!!errors.milestone_name}
-          required
-          aria-required="true"
+          required={isFieldRequired(FORM_TYPE, 'milestone_name')}
+          aria-required={isFieldRequired(FORM_TYPE, 'milestone_name') ? 'true' : undefined}
           disabled={pending}
         />
       </FormField>

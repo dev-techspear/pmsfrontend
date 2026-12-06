@@ -186,14 +186,17 @@ const ASSISTANT_LIMITS = {
 } as const;
 
 export const ASSISTANT = {
-    USE_MOCK: true,
+    USE_MOCK: false,
     MOCK_DELAY_MS: 300,
     LIMITS: ASSISTANT_LIMITS,
-    API_BASE: '/api/v1/assistant',
+    API_BASE: '/assistant',
     ENDPOINTS: {
-        CHAT: '/api/v1/assistant/chat',
-        SESSION: '/api/v1/assistant/session',
+        CHAT: '/assistant/chat',
+        SESSION: '/assistant/session',
     },
+    REQUEST_TIMEOUT_MS: 60_000,
+    TIMEOUT_MESSAGE: 'The assistant took too long to respond. Please try again.',
+    QUERY_KEY: 'assistant-session',
     PERMISSION: 'assistant-use',
     MAX_MESSAGE_LENGTH: 2000,
     HISTORY_LIMIT: 50,

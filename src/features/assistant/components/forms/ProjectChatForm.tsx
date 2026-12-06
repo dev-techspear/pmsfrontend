@@ -12,7 +12,10 @@ import {
   buildProjectPayload,
   validateProjectForm,
 } from '../../utils/formSchemas';
+import { isFieldRequired } from '../../utils/requiredFields';
 import { AssistantFormFrame } from './AssistantFormFrame';
+
+const FORM_TYPE = ASSISTANT.FORM_TYPES.CREATE_PROJECT;
 
 export function ProjectChatForm({
   initialValues,
@@ -47,55 +50,75 @@ export function ProjectChatForm({
       onSubmit={handleSubmit}
       onCancel={onCancel}
     >
-      <FormField label={ASSISTANT.FORM_FIELD_LABELS.PROJECT_NAME} htmlFor={`${idPrefix}-project_name`} required error={errors.project_name}>
+      <FormField
+        label={ASSISTANT.FORM_FIELD_LABELS.PROJECT_NAME}
+        htmlFor={`${idPrefix}-project_name`}
+        required={isFieldRequired(FORM_TYPE, 'project_name')}
+        error={errors.project_name}
+      >
         <TextInput
           id={`${idPrefix}-project_name`}
           value={values.project_name}
           onChange={(e) => setFieldValue('project_name', e.target.value)}
           onBlur={() => handleBlur('project_name')}
           isInvalid={!!errors.project_name}
-          required
-          aria-required="true"
+          required={isFieldRequired(FORM_TYPE, 'project_name')}
+          aria-required={isFieldRequired(FORM_TYPE, 'project_name') ? 'true' : undefined}
           disabled={pending}
         />
       </FormField>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <FormField label={ASSISTANT.FORM_FIELD_LABELS.ACCOUNT_NAME} htmlFor={`${idPrefix}-account_name`} required error={errors.account_name}>
+        <FormField
+          label={ASSISTANT.FORM_FIELD_LABELS.ACCOUNT_NAME}
+          htmlFor={`${idPrefix}-account_name`}
+          required={isFieldRequired(FORM_TYPE, 'account_name')}
+          error={errors.account_name}
+        >
           <TextInput
             id={`${idPrefix}-account_name`}
             value={values.account_name}
             onChange={(e) => setFieldValue('account_name', e.target.value)}
             onBlur={() => handleBlur('account_name')}
             isInvalid={!!errors.account_name}
-            required
-            aria-required="true"
+            required={isFieldRequired(FORM_TYPE, 'account_name')}
+            aria-required={isFieldRequired(FORM_TYPE, 'account_name') ? 'true' : undefined}
             disabled={pending}
           />
         </FormField>
 
-        <FormField label={ASSISTANT.FORM_FIELD_LABELS.CUSTOMER_NAME} htmlFor={`${idPrefix}-customer_name`} required error={errors.customer_name}>
+        <FormField
+          label={ASSISTANT.FORM_FIELD_LABELS.CUSTOMER_NAME}
+          htmlFor={`${idPrefix}-customer_name`}
+          required={isFieldRequired(FORM_TYPE, 'customer_name')}
+          error={errors.customer_name}
+        >
           <TextInput
             id={`${idPrefix}-customer_name`}
             value={values.customer_name}
             onChange={(e) => setFieldValue('customer_name', e.target.value)}
             onBlur={() => handleBlur('customer_name')}
             isInvalid={!!errors.customer_name}
-            required
-            aria-required="true"
+            required={isFieldRequired(FORM_TYPE, 'customer_name')}
+            aria-required={isFieldRequired(FORM_TYPE, 'customer_name') ? 'true' : undefined}
             disabled={pending}
           />
         </FormField>
 
-        <FormField label={ASSISTANT.FORM_FIELD_LABELS.PROJECT_ID_SYNC} htmlFor={`${idPrefix}-project_id_sync`} required error={errors.project_id_sync}>
+        <FormField
+          label={ASSISTANT.FORM_FIELD_LABELS.PROJECT_ID_SYNC}
+          htmlFor={`${idPrefix}-project_id_sync`}
+          required={isFieldRequired(FORM_TYPE, 'project_id_sync')}
+          error={errors.project_id_sync}
+        >
           <TextInput
             id={`${idPrefix}-project_id_sync`}
             value={values.project_id_sync}
             onChange={(e) => setFieldValue('project_id_sync', e.target.value)}
             onBlur={() => handleBlur('project_id_sync')}
             isInvalid={!!errors.project_id_sync}
-            required
-            aria-required="true"
+            required={isFieldRequired(FORM_TYPE, 'project_id_sync')}
+            aria-required={isFieldRequired(FORM_TYPE, 'project_id_sync') ? 'true' : undefined}
             disabled={pending}
           />
         </FormField>
@@ -114,7 +137,12 @@ export function ProjectChatForm({
           />
         </FormField>
 
-        <FormField label={ASSISTANT.FORM_FIELD_LABELS.BILLING_MODEL} htmlFor={`${idPrefix}-billing_model`} required error={errors.billing_model}>
+        <FormField
+          label={ASSISTANT.FORM_FIELD_LABELS.BILLING_MODEL}
+          htmlFor={`${idPrefix}-billing_model`}
+          required={isFieldRequired(FORM_TYPE, 'billing_model')}
+          error={errors.billing_model}
+        >
           <DropdownSelect
             inputId={`${idPrefix}-billing_model`}
             options={billingModels}
@@ -122,12 +150,17 @@ export function ProjectChatForm({
             onChange={(e) => setFieldValue('billing_model', e.value ?? null)}
             onBlur={() => handleBlur('billing_model')}
             isInvalid={!!errors.billing_model}
-            aria-required="true"
+            aria-required={isFieldRequired(FORM_TYPE, 'billing_model') ? 'true' : undefined}
             disabled={pending}
           />
         </FormField>
 
-        <FormField label={ASSISTANT.FORM_FIELD_LABELS.PROJECT_TYPE} htmlFor={`${idPrefix}-project_type`} required error={errors.project_type}>
+        <FormField
+          label={ASSISTANT.FORM_FIELD_LABELS.PROJECT_TYPE}
+          htmlFor={`${idPrefix}-project_type`}
+          required={isFieldRequired(FORM_TYPE, 'project_type')}
+          error={errors.project_type}
+        >
           <DropdownSelect
             inputId={`${idPrefix}-project_type`}
             options={projectTypes}
@@ -135,7 +168,7 @@ export function ProjectChatForm({
             onChange={(e) => setFieldValue('project_type', e.value ?? null)}
             onBlur={() => handleBlur('project_type')}
             isInvalid={!!errors.project_type}
-            aria-required="true"
+            aria-required={isFieldRequired(FORM_TYPE, 'project_type') ? 'true' : undefined}
             disabled={pending}
           />
         </FormField>

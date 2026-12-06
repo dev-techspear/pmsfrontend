@@ -12,7 +12,10 @@ import {
   buildTaskPayload,
   validateTaskForm,
 } from '../../utils/formSchemas';
+import { isFieldRequired } from '../../utils/requiredFields';
 import { AssistantFormFrame } from './AssistantFormFrame';
+
+const FORM_TYPE = ASSISTANT.FORM_TYPES.CREATE_TASK;
 
 export function TaskChatForm({
   initialValues,
@@ -47,15 +50,20 @@ export function TaskChatForm({
       onSubmit={handleSubmit}
       onCancel={onCancel}
     >
-      <FormField label={ASSISTANT.FORM_FIELD_LABELS.TASK_NAME} htmlFor={`${idPrefix}-task_name`} required error={errors.task_name}>
+      <FormField
+        label={ASSISTANT.FORM_FIELD_LABELS.TASK_NAME}
+        htmlFor={`${idPrefix}-task_name`}
+        required={isFieldRequired(FORM_TYPE, 'task_name')}
+        error={errors.task_name}
+      >
         <TextInput
           id={`${idPrefix}-task_name`}
           value={values.task_name}
           onChange={(e) => setFieldValue('task_name', e.target.value)}
           onBlur={() => handleBlur('task_name')}
           isInvalid={!!errors.task_name}
-          required
-          aria-required="true"
+          required={isFieldRequired(FORM_TYPE, 'task_name')}
+          aria-required={isFieldRequired(FORM_TYPE, 'task_name') ? 'true' : undefined}
           disabled={pending}
         />
       </FormField>
