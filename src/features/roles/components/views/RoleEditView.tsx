@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { VIEW_LEVEL_OPTIONS } from '@/constants/constants';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useToast } from '@/providers/ToastContext';
@@ -43,7 +44,15 @@ export function RoleEditView() {
     }
   });
 
-  const selectedPermissionsMap = (watch('permissions') || {}) as Record<string, any>;
+  // Admin has full access by role name and cannot be restricted: always show (and save) the full set.
+  const isAdminRole = roleName.toLowerCase() === ROLES.ADMIN.toLowerCase();
+  const fullPermissionsMap = useMemo(() => {
+    const map: Record<string, any> = {};
+    availablePermissions.forEach(p => { map[p.id] = p.id.endsWith('-view') ? VIEW_LEVEL_OPTIONS[VIEW_LEVEL_OPTIONS.length - 1].value : true; });
+    return map;
+  }, []);
+  const formPermissionsMap = (watch('permissions') || {}) as Record<string, any>;
+  const selectedPermissionsMap = isAdminRole ? fullPermissionsMap : formPermissionsMap;
 
   useEffect(() => {
     const fetchData = async () => {
@@ -100,7 +109,7 @@ export function RoleEditView() {
         data: {
           name: data.name,
           description: data.description,
-          permissions: data.permissions,
+          permissions: isAdminRole ? fullPermissionsMap : data.permissions,
           user_ids: data.user_ids
         }
       });
@@ -206,7 +215,13 @@ export function RoleEditView() {
               {Object.values(selectedPermissionsMap).filter(v => !!v).length} / {availablePermissions.length} SELECTED
             </span>
           </div>
+          {isAdminRole && (
+            <p className="text-[12px] font-bold mb-3" style={{ color: 'var(--text-muted)' }}>
+              Admin roles have full access by default and cannot be restricted.
+            </p>
+          )}
           <RolePermissionGrid
+            locked={isAdminRole}
             permissions={selectedPermissionsMap}
             onChangePermission={onChangePermission}
             onToggleAllInCategory={onToggleAllInCategory}

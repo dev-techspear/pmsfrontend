@@ -1,4 +1,4 @@
-import { ASSISTANT } from '@/constants/constants';
+import { ASSISTANT, MCP } from '@/constants/constants';
 
 export const ROLES = {
   ADMIN: 'Admin',
@@ -111,6 +111,7 @@ export const can = {
 
   syncUsersFromAzure: (role?: UserRole | null) => checkPermission(role, 'automation-manage'),
   useAssistant: (role?: UserRole | null) => checkPermission(role, ASSISTANT.PERMISSION),
+  useMcp: (role?: UserRole | null) => checkPermission(role, MCP.PERMISSION),
 };
 
 export const settingsTabs = {
@@ -120,4 +121,5 @@ export const settingsTabs = {
   users: (role?: UserRole | null) => checkPermission(role, 'user-view'),
   security: (role?: UserRole | null) => checkPermission(role, 'settings-edit'),
   integrations: (role?: UserRole | null) => checkPermission(role, 'settings-edit'),
+  mcp: (role?: UserRole | null) => checkPermission(role, MCP.PERMISSION),
 };
