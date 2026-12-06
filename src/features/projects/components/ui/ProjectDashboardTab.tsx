@@ -10,6 +10,7 @@ import { statusStr, statusName } from '@/utils/statusHelpers';
 import { TimelineChart, type TimelineItem } from '@/components/charts/TimelineChart';
 import { TIMELINE_MAX_TASK_ROWS, TIMELINE_OVERDUE_COLOR } from '@/constants/timeline';
 import { calculateDaysLeft, formatDaysLeftText, calculateDaysToDate } from '@/utils/dateHelpers';
+import { ProjectInsights } from './ProjectInsights';
 
 interface DashboardProps {
     project: Project;
@@ -233,6 +234,8 @@ export function ProjectDashboardTab({ project, tasks, issues, timelogs, mileston
                     </div>
                 </div>
             </div>
+
+            <ProjectInsights tasks={tasks} />
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
