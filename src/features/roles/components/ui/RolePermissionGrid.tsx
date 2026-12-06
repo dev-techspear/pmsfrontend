@@ -10,6 +10,8 @@ interface RolePermissionGridProps {
   permissions: Record<string, any>;
   onChangePermission: (id: string, value: any) => void;
   onToggleAllInCategory: (category: string, perms: Permission[]) => void;
+  /** Read-only display (the Admin role: full access, cannot be restricted). */
+  locked?: boolean;
 }
 
 const CATEGORY_COLORS: Record<string, string> = {
@@ -23,11 +25,14 @@ const CATEGORY_COLORS: Record<string, string> = {
   'Reports': 'bg-teal-50 border-teal-200 dark:bg-teal-950/30 dark:border-teal-800/50',
   'Audit': 'bg-orange-50 border-orange-200 dark:bg-orange-950/30 dark:border-orange-800/50',
   'Assistant': 'bg-sky-50 border-sky-200 dark:bg-sky-950/30 dark:border-sky-800/50',
+  'MCP': 'bg-violet-50 border-violet-200 dark:bg-violet-950/30 dark:border-violet-800/50',
+  'Chat': 'bg-fuchsia-50 border-fuchsia-200 dark:bg-fuchsia-950/30 dark:border-fuchsia-800/50',
   'Administration': 'bg-slate-50 border-slate-200 dark:bg-slate-900/40 dark:border-slate-800/50',
 };
 
-export function RolePermissionGrid({ permissions, onChangePermission, onToggleAllInCategory }: RolePermissionGridProps) {
-  const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set(Object.keys(CATEGORY_COLORS)));
+export function RolePermissionGrid({ permissions, onChangePermission, onToggleAllInCategory, locked = false }: RolePermissionGridProps) {
+  // Dense schema: start collapsed so admins open only the categories they need.
+  const [expandedCategories, setExpandedCategories] = useState<Set<string>>(() => new Set());
 
   const toggleCategory = (category: string) => {
     setExpandedCategories(prev => {
@@ -67,6 +72,7 @@ export function RolePermissionGrid({ permissions, onChangePermission, onToggleAl
               <Button
                 text
                 type="button"
+                disabled={locked}
                 onClick={(e) => { e.stopPropagation(); onToggleAllInCategory(category, perms); }}
                 className="!text-[12px] font-bold !text-brand-teal-600 hover:!text-brand-teal-700 transition-colors uppercase tracking-wider"
                 label={allSelected ? 'Deselect All' : 'Select All'}
@@ -92,6 +98,7 @@ export function RolePermissionGrid({ permissions, onChangePermission, onToggleAl
                         {!isViewPermission && (
                           <Checkbox
                             checked={hasValue}
+                            disabled={locked}
                             onChange={() => onChangePermission(permission.id, !hasValue)}
                             className="mt-0.5"
                           />
@@ -107,6 +114,7 @@ export function RolePermissionGrid({ permissions, onChangePermission, onToggleAl
                            <Dropdown
                               value={val === true ? 'All' : (val || '')}
                               options={[...VIEW_LEVEL_OPTIONS]}
+                              disabled={locked}
                               onChange={(e) => {
                                 const newVal = e.value;
                                 onChangePermission(permission.id, newVal === '' ? false : newVal);

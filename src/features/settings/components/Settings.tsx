@@ -7,10 +7,11 @@ import { DropdownSelect } from '@/components/forms/DropdownSelect';
 import { TextAreaInput } from '@/components/forms/TextAreaInput';
 import { CheckboxInput } from '@/components/forms/CheckboxInput';
 import {
-  Users, Shield, Zap, Globe, Building, HelpCircle, Bell, Search, Save
+  Users, Shield, Zap, Globe, Building, HelpCircle, Bell, Search, Save, KeyRound
 } from 'lucide-react';
 import { useAuth } from '@/auth/AuthProvider';
 import { settingsTabs } from '@/utils/permissions';
+import { McpTokensPanel } from '@/features/settings/components/McpTokensPanel';
 
 export function Settings() {
   const { user } = useAuth();
@@ -24,6 +25,7 @@ export function Settings() {
     { id: 'localization', label: 'Localization', icon: Globe, desc: 'Language and date formats' },
     ...(settingsTabs.organization(user?.role) ? [{ id: 'organization', label: 'Organization', icon: Building, desc: 'Company branding and profile' }] : []),
     { id: 'security', label: 'Security', icon: Shield, desc: 'Password and authentication' },
+    ...(settingsTabs.mcp(user?.role) ? [{ id: 'mcp', label: 'MCP access', icon: KeyRound, desc: 'Tokens for IDE MCP clients' }] : []),
     { id: 'automations', label: 'Automations', icon: Zap, desc: 'Workflow triggers and actions' },
   ];
 
@@ -237,6 +239,8 @@ export function Settings() {
                 </div>
               </div>
             )}
+
+            {activeTab === 'mcp' && settingsTabs.mcp(user?.role) && <McpTokensPanel />}
 
             {activeTab === 'automations' && (
               <div className="h-full flex flex-col items-center justify-center text-center animate-in fade-in duration-700 max-w-lg mx-auto">

@@ -60,14 +60,18 @@ export function RoleDetailView() {
       // Get currently assigned user IDs
       const currentIds = (role.users || []).map((u: any) => u.id);
       // Get new user IDs from selection
-      const newIds = selectedUsers.map((u: any) => Number(u.id)).filter(id => !isNaN(id));
+      const newIds = selectedUsers.map((u: any) => Number(u.id)).filter(id => Number.isInteger(id));
+      if (newIds.length === 0) {
+        showToast('error', 'Nothing to assign', 'None of the selected people are PMS users yet.');
+        return;
+      }
       
       // Merge unique IDs
       const mergedIds = Array.from(new Set([...currentIds, ...newIds]));
       
       await rolesService.updateRole(Number(roleId), { user_ids: mergedIds });
       
-      showToast('success', 'Users Assigned', `${selectedUsers.length} users have been assigned this role.`);
+      showToast('success', 'Users Assigned', `${newIds.length} ${newIds.length === 1 ? 'user has' : 'users have'} been assigned this role.`);
       setSelectedUsers([]);
       await fetchRole();
     } catch (e: any) {
@@ -260,7 +264,7 @@ export function RoleDetailView() {
               <p className="text-[11px] font-black uppercase tracking-widest text-slate-500 mb-4">Add personnel to this scope</p>
               <div className="flex items-center gap-3">
                 <div className="flex-1 max-w-md">
-                  <UserMultiSelect
+                  <UserMultiSelect useLocalSearch
                     value={selectedUsers}
                     onChange={setSelectedUsers}
                     placeholder="Search organization directory..."

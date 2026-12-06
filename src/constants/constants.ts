@@ -343,3 +343,7 @@ export const PROJECT_CHART_COLORS = {
     light: { bar: '#257de0', track: '#e7e7e7', grid: '#e7e7e7', axis: '#c2c2c2', text: '#191919', muted: '#666666', critical: '#dc3c3d' },
     dark:  { bar: '#338ced', track: '#303030', grid: '#303030', axis: '#474747', text: '#efefef', muted: '#9c9c9c', critical: '#dc3c3d' },
 } as const;
+
+export const MCP = {
+    PERMISSION: 'mcp-use',
+} as const;
