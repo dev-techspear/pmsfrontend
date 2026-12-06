@@ -19,6 +19,8 @@ import { timelogsService } from '@/features/timelogs/api/timelogs.api';
 import { useToast } from '@/providers/ToastContext';
 import { useAuth } from '@/auth/AuthProvider';
 import { ROLES, can } from '@/utils/permissions';
+import { TimelineChart, type TimelineItem } from '@/components/charts/TimelineChart';
+import { TIMELINE_PROJECT_TYPE_INTERNAL } from '@/constants/timeline';
 
 const getArrayData = (res: any) => {
   if (Array.isArray(res)) return res;
@@ -107,6 +109,7 @@ export function Dashboard() {
   const [projectTaskProgressData, setProjectTaskProgressData] = useState<any[]>([]);
   const [kpiCards, setKpiCards] = useState<any[]>([]);
   const [recentProjects, setRecentProjects] = useState<any[]>([]);
+  const [timelineItems, setTimelineItems] = useState<TimelineItem[]>([]);
   const [currentTime, setCurrentTime] = useState(new Date());
 
   useEffect(() => {
@@ -126,6 +129,20 @@ export function Dashboard() {
   const dateStr = currentTime.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
 
   useEffect(() => { fetchDashboardData(); }, []);
+
+  useEffect(() => {
+    projectsService.getTimeline(TIMELINE_PROJECT_TYPE_INTERNAL)
+      .then(rows => setTimelineItems(rows.map(r => ({
+        id: r.project_id,
+        label: r.project_name,
+        sublabel: `${r.task_count} tasks, ${Math.round(r.estimated_hours)} h`,
+        start: r.start_date,
+        end: r.end_date,
+        progress: r.task_count ? Math.round((r.completed_task_count / r.task_count) * 100) : 0,
+        onClick: () => navigate(`/projects/${r.project_id}`),
+      }))))
+      .catch(() => setTimelineItems([]));
+  }, []);
 
   const fetchDashboardData = async () => {
     const getVal = (val: any) => {
@@ -312,6 +329,15 @@ export function Dashboard() {
             : kpiCards.map((kpi, i) => <KpiCard key={i} {...kpi} />)
           }
         </div>
+
+        { }
+        <Card glass={true} className="p-0 border-slate-200/50 dark:border-slate-800">
+          <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800/60 bg-slate-50/50 dark:bg-slate-800/20">
+            <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">Project timeline</h3>
+            <p className="text-[11px] text-slate-400">Internal projects. Each bar runs from the first task start to the last due date; the darker part is work done.</p>
+          </div>
+          <div className="p-4"><TimelineChart items={timelineItems} /></div>
+        </Card>
 
         { }
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">

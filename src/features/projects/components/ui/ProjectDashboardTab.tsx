@@ -7,6 +7,8 @@ import {
 } from 'lucide-react';
 import { Project } from '@/features/projects/api/projects.api';
 import { statusStr, statusName } from '@/utils/statusHelpers';
+import { TimelineChart, type TimelineItem } from '@/components/charts/TimelineChart';
+import { TIMELINE_MAX_TASK_ROWS, TIMELINE_OVERDUE_COLOR } from '@/constants/timeline';
 import { calculateDaysLeft, formatDaysLeftText, calculateDaysToDate } from '@/utils/dateHelpers';
 import { ProjectInsights } from './ProjectInsights';
 
@@ -19,6 +21,34 @@ interface DashboardProps {
 }
 
 export function ProjectDashboardTab({ project, tasks, issues, timelogs, milestones }: DashboardProps) {
+
+    const timelineItems = useMemo<TimelineItem[]>(() => {
+        const now = Date.now();
+        const overdue = (end?: string | null, pct?: number) => !!end && (pct ?? 0) < 100 && new Date(end).getTime() < now;
+        const msItems: TimelineItem[] = milestones.map((m: any) => ({
+            id: `m-${m.id}`,
+            label: m.milestone_name ?? m.title ?? 'Milestone',
+            sublabel: 'Milestone',
+            start: m.start_date,
+            end: m.end_date,
+            progress: m.completion_percentage ?? 0,
+            color: overdue(m.end_date, m.completion_percentage) ? TIMELINE_OVERDUE_COLOR : '#04436E',
+        }));
+        const taskItems: TimelineItem[] = tasks
+            .filter((t: any) => !t.parent_task_id && (t.start_date || t.due_date))
+            .sort((a: any, b: any) => String(a.start_date ?? a.due_date).localeCompare(String(b.start_date ?? b.due_date)))
+            .slice(0, TIMELINE_MAX_TASK_ROWS)
+            .map((t: any) => ({
+                id: `t-${t.id}`,
+                label: t.task_name,
+                sublabel: 'Task',
+                start: t.start_date,
+                end: t.due_date,
+                progress: t.completion_percentage ?? 0,
+                color: overdue(t.due_date, t.completion_percentage) ? TIMELINE_OVERDUE_COLOR : undefined,
+            }));
+        return [...msItems, ...taskItems];
+    }, [milestones, tasks]);
 
 
     const stats = useMemo(() => {
@@ -138,6 +168,12 @@ export function ProjectDashboardTab({ project, tasks, issues, timelogs, mileston
 
     return (
         <div className="space-y-6 pb-6">
+
+            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800 shadow-sm p-4">
+                <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 mb-1">Timeline</h3>
+                <p className="text-[11px] text-slate-400 mb-3">Milestones and tasks by date. Red means overdue; the line is today.</p>
+                <TimelineChart items={timelineItems} emptyText="No milestones or tasks have dates yet." />
+            </div>
 
             { }
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
