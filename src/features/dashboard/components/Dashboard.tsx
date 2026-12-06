@@ -331,13 +331,7 @@ export function Dashboard() {
         </div>
 
         { }
-        <Card glass={true} className="p-0 border-slate-200/50 dark:border-slate-800">
-          <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800/60 bg-slate-50/50 dark:bg-slate-800/20">
-            <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">Project timeline</h3>
-            <p className="text-[11px] text-slate-400">Internal projects. Each bar runs from the first task start to the last due date; the darker part is work done.</p>
-          </div>
-          <div className="p-4"><TimelineChart items={timelineItems} /></div>
-        </Card>
+        
 
         { }
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
@@ -557,6 +551,14 @@ export function Dashboard() {
             </div>
           )}
         </div>
+
+        <Card glass={true} className="p-0 border-slate-200/50 dark:border-slate-800">
+          <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800/60 bg-slate-50/50 dark:bg-slate-800/20">
+            <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">Project timeline</h3>
+            <p className="text-[11px] text-slate-400">Internal projects. Each bar runs from the first task start to the last due date; the darker part is work done.</p>
+          </div>
+          <div className="p-4"><TimelineChart items={timelineItems} /></div>
+        </Card>
       </div>
     </PageLayout>
   );

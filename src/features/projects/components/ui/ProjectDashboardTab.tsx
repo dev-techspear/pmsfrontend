@@ -169,11 +169,7 @@ export function ProjectDashboardTab({ project, tasks, issues, timelogs, mileston
     return (
         <div className="space-y-6 pb-6">
 
-            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800 shadow-sm p-4">
-                <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 mb-1">Timeline</h3>
-                <p className="text-[11px] text-slate-400 mb-3">Milestones and tasks by date. Red means overdue; the line is today.</p>
-                <TimelineChart items={timelineItems} emptyText="No milestones or tasks have dates yet." />
-            </div>
+            
 
             { }
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -316,6 +312,12 @@ export function ProjectDashboardTab({ project, tasks, issues, timelogs, mileston
                     </div>
                 </div>
 
+            </div>
+
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800 shadow-sm p-4">
+                <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 mb-1">Timeline</h3>
+                <p className="text-[11px] text-slate-400 mb-3">Milestones and tasks by date. Red means overdue; the line is today.</p>
+                <TimelineChart items={timelineItems} emptyText="No milestones or tasks have dates yet." />
             </div>
         </div>
     );
