@@ -1,14 +1,9 @@
 import { api } from '@/api/client';
+import { MCP } from '@/constants/constants';
 
-export const MCP_TOKEN_LIFETIME_OPTIONS = [
-  { days: 30, label: '30 days' },
-  { days: 90, label: '90 days' },
-  { days: 180, label: '180 days' },
-  { days: 365, label: '365 days' },
-] as const;
-
-export const MCP_TOKEN_DEFAULT_LIFETIME_DAYS = 90;
-export const MCP_USE_PERMISSION = 'mcp-use';
+export const MCP_TOKEN_LIFETIME_OPTIONS = MCP.LIFETIME_OPTIONS;
+export const MCP_TOKEN_DEFAULT_LIFETIME_DAYS = MCP.DEFAULT_LIFETIME_DAYS;
+export const MCP_USE_PERMISSION = MCP.PERMISSION;
 
 export interface McpTokenListItem {
   id: number;
@@ -29,7 +24,8 @@ export interface McpTokenCreated extends McpTokenListItem {
 export interface McpTokenCreateInput {
   name: string;
   expires_in_days: number;
-  scopes?: string[];
+  /** Required: callers choose read-only or read+write on purpose. */
+  scopes: string[];
 }
 
 export const mcpTokensService = {
@@ -42,7 +38,7 @@ export const mcpTokensService = {
     const { data } = await api.post('/mcp/tokens', {
       name: payload.name,
       expires_in_days: payload.expires_in_days,
-      scopes: payload.scopes ?? ['read', 'write'],
+      scopes: payload.scopes,
     });
     return data;
   },

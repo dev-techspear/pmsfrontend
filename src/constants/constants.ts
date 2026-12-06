@@ -346,4 +346,21 @@ export const PROJECT_CHART_COLORS = {
 
 export const MCP = {
     PERMISSION: 'mcp-use',
+    /** The MCP server is mounted at the API root, not under /api/v1. */
+    ENDPOINT_PATH: '/mcp',
+    SCOPES: { READ: 'read', WRITE: 'write' },
+    /** Read-only unless the user deliberately picks write. */
+    DEFAULT_SCOPE_KEY: 'read',
+    SCOPE_OPTIONS: [
+        { key: 'read', label: 'Read only', scopes: ['read'] },
+        { key: 'write', label: 'Read and write', scopes: ['read', 'write'] },
+    ],
+    LIFETIME_OPTIONS: [
+        { days: 30, label: '30 days' },
+        { days: 90, label: '90 days' },
+        { days: 180, label: '180 days' },
+        { days: 365, label: '365 days' },
+    ],
+    DEFAULT_LIFETIME_DAYS: 90,
+    NAME_REQUIRED_MESSAGE: 'A name is required.',
 } as const;
