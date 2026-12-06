@@ -333,6 +333,7 @@ export const ASSISTANT = {
         SUBMIT_BUTTON: 'Submit',
         UNTITLED_ITEM: 'Untitled item',
     },
+} as const;
 
 /**
  * Project dashboard charts. Light and dark steps of the same hues (validated palette: blue series,
