@@ -1,19 +1,26 @@
 import React, { useEffect, useRef } from 'react';
 import { Loader2 } from 'lucide-react';
 import { ASSISTANT } from '@/constants/constants';
-import type { AssistantMessageItem } from '../types/assistant.types';
+import type { AssistantFormData, AssistantMessageItem } from '../types/assistant.types';
 import { AssistantEmptyState } from './AssistantEmptyState';
+import { AssistantMessage } from './AssistantMessage';
 
 export interface AssistantMessageListProps {
   messages: AssistantMessageItem[];
   isLoading: boolean;
   onSelectPrompt: (prompt: string) => void;
+  onConfirmAction: (operationId: string) => void;
+  onCancelAction: (operationId: string) => void;
+  renderFormSlot?: (data: AssistantFormData, message: AssistantMessageItem) => React.ReactNode;
 }
 
 export function AssistantMessageList({
   messages,
   isLoading,
   onSelectPrompt,
+  onConfirmAction,
+  onCancelAction,
+  renderFormSlot,
 }: AssistantMessageListProps) {
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -30,26 +37,16 @@ export function AssistantMessageList({
       {messages.length === 0 && !isLoading ? (
         <AssistantEmptyState onSelectPrompt={onSelectPrompt} disabled={isLoading} />
       ) : (
-        messages.map((msg) => {
-          const isUser = msg.role === 'user';
-          return (
-            <div
-              key={msg.id}
-              className={`flex flex-col ${isUser ? 'items-end' : 'items-start'}`}
-            >
-              <div
-                className={[
-                  'max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap break-words',
-                  isUser
-                    ? 'bg-brand-blue text-white rounded-br-sm dark:bg-brand-teal'
-                    : 'bg-white text-ink border border-border rounded-bl-sm shadow-card dark:bg-slate-900 dark:text-slate-100 dark:border-slate-800',
-                ].join(' ')}
-              >
-                {msg.content}
-              </div>
-            </div>
-          );
-        })
+        messages.map((msg) => (
+          <AssistantMessage
+            key={msg.id}
+            message={msg}
+            isLoading={isLoading}
+            onConfirmAction={onConfirmAction}
+            onCancelAction={onCancelAction}
+            renderFormSlot={renderFormSlot}
+          />
+        ))
       )}
 
       {isLoading && (
