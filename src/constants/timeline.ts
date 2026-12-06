@@ -1,0 +1,7 @@
+export const TIMELINE_LABEL_WIDTH_PX = 220;
+export const TIMELINE_ROW_HEIGHT_PX = 40;
+export const TIMELINE_BAR_DEFAULT_COLOR = '#068799';
+export const TIMELINE_DONE_COLOR = '#2F833A';
+export const TIMELINE_OVERDUE_COLOR = '#F43F5E';
+export const TIMELINE_PROJECT_TYPE_INTERNAL = 'Internal';
+export const TIMELINE_MAX_TASK_ROWS = 40;

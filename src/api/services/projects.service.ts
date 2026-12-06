@@ -4,6 +4,18 @@ import type { ProjectTemplate, ProjectTemplateCreate, ProjectTemplateUpdate, Tem
 
 export type { Project };
 
+export interface ProjectTimelineItem {
+    project_id: number;
+    public_id: string;
+    project_name: string;
+    project_type: string;
+    start_date: string | null;
+    end_date: string | null;
+    task_count: number;
+    completed_task_count: number;
+    estimated_hours: number;
+}
+
 export const projectsService = {
     getProjects: async (params?: {
         skip?: number; limit?: number; include_all?: boolean;
@@ -11,6 +23,12 @@ export const projectsService = {
         search?: string; manager_emails?: string[]; member_email?: string;
     }): Promise<{ total: number; items: Project[] }> => {
         const { data } = await api.get('/projects/', { params: { skip: 0, limit: 100, include_all: true, ...params } });
+        return data;
+    },
+
+    /** One bar per project: task date range and progress. Pass 'Internal' to leave client projects out. */
+    getTimeline: async (projectType?: string): Promise<ProjectTimelineItem[]> => {
+        const { data } = await api.get('/projects/timeline', { params: projectType ? { project_type: projectType } : {} });
         return data;
     },
 
