@@ -94,3 +94,13 @@ export interface AssistantMessageItem {
   data?: AssistantResponseData;
   created_at: string;
 }
+
+export interface AssistantFormProps {
+  initialValues?: Record<string, unknown>;
+  options?: Record<string, AssistantOptionItem[]>;
+  fieldErrors?: Record<string, string>;
+  formError?: string | null;
+  onSubmit: (formData: Record<string, unknown>) => void;
+  onCancel?: () => void;
+  pending?: boolean;
+}

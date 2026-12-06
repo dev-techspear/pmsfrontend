@@ -180,9 +180,14 @@ export const CHAT = {
 } as const;
 
 // PMS Assistant (AI chatbot) — mirrors frozen API contract & AppConstants.cs limits.
+const ASSISTANT_LIMITS = {
+    TASK_NAME_MAX_LENGTH: 250,
+} as const;
+
 export const ASSISTANT = {
     USE_MOCK: true,
     MOCK_DELAY_MS: 300,
+    LIMITS: ASSISTANT_LIMITS,
     API_BASE: '/api/v1/assistant',
     ENDPOINTS: {
         CHAT: '/api/v1/assistant/chat',
@@ -244,10 +249,54 @@ export const ASSISTANT = {
     CONFIRMATION_CHECK_INTERVAL_MS: 1000,
     EXAMPLE_PROMPTS: [
         'Show my open tasks',
+        'Create a task',
+        'Create a task list',
         'List active projects',
-        'Show my issues',
-        'Preview confirmation',
     ],
+    FORM_VALIDATION: {
+        TASK_NAME_REQUIRED: 'Task name is required.',
+        TASK_NAME_MAX: `Task name cannot exceed ${ASSISTANT_LIMITS.TASK_NAME_MAX_LENGTH} characters.`,
+        TASKLIST_NAME_REQUIRED: 'Task list name is required.',
+        PROJECT_REQUIRED: 'Project is required.',
+        DUE_BEFORE_START: 'Due date cannot be earlier than start date.',
+        END_BEFORE_START: 'End date cannot be earlier than start date.',
+        BUG_NAME_REQUIRED: 'Issue title is required.',
+        BUG_NAME_MIN: 'Minimum 3 characters required.',
+        MILESTONE_NAME_REQUIRED: 'Milestone name is required.',
+        ACCOUNT_NAME_REQUIRED: 'Account name is required.',
+        PROJECT_NAME_REQUIRED: 'Project name is required.',
+        CUSTOMER_NAME_REQUIRED: 'Customer name is required.',
+        PROJECT_SYNC_REQUIRED: 'External sync ID is required.',
+        BILLING_MODEL_REQUIRED: 'Billing model is required.',
+        PROJECT_TYPE_REQUIRED: 'Project type is required.',
+        ESTIMATED_HOURS_INVALID: 'Estimated hours must be 0 or greater.',
+    },
+    FORM_FIELD_LABELS: {
+        TASK_NAME: 'Task Name',
+        TASK_LIST_NAME: 'Task List Name',
+        PROJECT: 'Project',
+        TASK_LIST: 'Task List',
+        MILESTONE: 'Milestone',
+        STATUS: 'Status',
+        PRIORITY: 'Priority',
+        SEVERITY: 'Severity',
+        ASSIGNEE: 'Assignee',
+        START_DATE: 'Start Date',
+        DUE_DATE: 'Due Date',
+        END_DATE: 'End Date',
+        EXPECTED_START_DATE: 'Expected Start Date',
+        EXPECTED_END_DATE: 'Expected End Date',
+        ESTIMATED_HOURS: 'Estimated Hours',
+        DESCRIPTION: 'Description',
+        PROJECT_NAME: 'Project Name',
+        ACCOUNT_NAME: 'Account Name',
+        CUSTOMER_NAME: 'Customer Name',
+        PROJECT_ID_SYNC: 'External Sync ID',
+        BILLING_MODEL: 'Billing Model',
+        PROJECT_TYPE: 'Project Type',
+        BUG_NAME: 'Defect / Issue Name',
+        MILESTONE_NAME: 'Milestone Name',
+    },
     LABELS: {
         LAUNCHER_OPEN: 'Open PMS Assistant',
         LAUNCHER_CLOSE: 'Close PMS Assistant',
