@@ -4,6 +4,7 @@ import { Sidebar } from '@/layouts/Sidebar/Sidebar';
 import { AppRouter } from '@/router';
 import { useApiErrorToast } from '@/hooks/useApiErrorToast';
 import { ConfirmDialog } from 'primereact/confirmdialog';
+import { AssistantWidget } from '@/features/assistant/components/AssistantWidget';
 
 export function AppShell() {
   useApiErrorToast();
@@ -20,6 +21,7 @@ export function AppShell() {
         </div>
       </main>
       <ConfirmDialog />
+      <AssistantWidget />
     </div>
   );
 }
