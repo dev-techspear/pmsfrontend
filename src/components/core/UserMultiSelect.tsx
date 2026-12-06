@@ -35,7 +35,7 @@ export const UserMultiSelect: React.FC<UserMultiSelectProps> = ({
     return (value ?? []).map((v: any) => {
       if (typeof v === 'string') return { id: v, displayName: v, mail: v };
       if (v.displayName) return v as UserOption;
-      const displayName = [v.first_name, v.last_name].filter(Boolean).join(' ') || v.email || 'Unknown User';
+      const displayName = v.display_name || [v.first_name, v.last_name].filter(Boolean).join(' ') || v.email || v.mail || 'Unknown User';
       return {
         id: String(v.id ?? v.o365_id ?? ''),
         displayName,
@@ -68,7 +68,15 @@ export const UserMultiSelect: React.FC<UserMultiSelectProps> = ({
         } else {
           try {
             const azureRes = await api.get('/graph/search-users', { params: { q } });
-            const azureUsers = (azureRes.data || []) as UserOption[];
+            // The API sends snake_case (display_name, user_principal_name). Rows with no usable name
+            // are dropped so the list never shows a blank entry.
+            const azureUsers: UserOption[] = (azureRes.data || [])
+              .map((u: any) => ({
+                id: String(u.id ?? ''),
+                displayName: u.display_name || u.displayName || u.mail || u.user_principal_name || '',
+                mail: u.mail ?? u.user_principal_name ?? null,
+              }))
+              .filter((u: UserOption) => u.id && u.displayName);
             
             // Merge and deduplicate
             const seenMails = new Set(localUsers.map(u => u.mail?.toLowerCase()).filter(Boolean));

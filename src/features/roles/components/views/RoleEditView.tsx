@@ -226,7 +226,7 @@ export function RoleEditView() {
             name="user_ids"
             control={control}
             render={({ field }) => (
-              <UserMultiSelect
+              <UserMultiSelect useLocalSearch
                 value={selectedUserObjects}
                 onChange={(selected) => {
                   setSelectedUserObjects(selected);
