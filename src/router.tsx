@@ -31,6 +31,7 @@ const TaskCreateView = React.lazy(() => import('@/features/tasks/components/view
 const TaskDetailView = React.lazy(() => import('@/features/tasks/components/views/TaskDetailView').then(v => ({ default: v.TaskDetailView })));
 const TaskEditView = React.lazy(() => import('@/features/tasks/components/views/TaskEditView').then(v => ({ default: v.TaskEditView })));
 const TaskImportPage = React.lazy(() => import('@/features/tasks/components/views/TaskImportView').then(v => ({ default: v.TaskImportPage })));
+const TaskListsPage = React.lazy(() => import('@/features/tasklists/components/TaskListsPage').then(v => ({ default: v.TaskListsPage })));
 const TaskListCreateView = React.lazy(() => import('@/features/tasklists/components/TaskListCreateView').then(v => ({ default: v.TaskListCreateView })));
 
 
@@ -162,6 +163,9 @@ export function AppRouter() {
                             <ProtectedRoute requiredPermission="task-edit"><TaskEditView /></ProtectedRoute>
                         } />
 
+                        <Route path="/tasklists" element={
+                            <ProtectedRoute requiredPermission="task-view"><TaskListsPage /></ProtectedRoute>
+                        } />
                         <Route path="/tasklists/create" element={
                             <ProtectedRoute requiredPermission="task-edit"><TaskListCreateView /></ProtectedRoute>
                         } />
