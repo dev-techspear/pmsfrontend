@@ -3,6 +3,7 @@ import { DataTable as PrimeDataTable } from 'primereact/datatable';
 import { Column as PrimeColumn } from 'primereact/column';
 import { Paginator, PaginatorPageChangeEvent } from 'primereact/paginator';
 import { Search } from 'lucide-react';
+import { TABLE_PAGE_SIZE_OPTIONS } from '@/constants/table';
 
 export { PrimeColumn as Column };
 
@@ -10,6 +11,8 @@ export interface DataTableColumn<T> {
     key: string;
     header: string;
     sortable?: boolean;
+    /** API sort key sent as `sort=<sortKey>:asc|desc` (lazy tables). Defaults to `key`. */
+    sortKey?: string;
     filterable?: boolean;
     field?: string;
     width?: string;
@@ -143,7 +146,8 @@ export function DataTable<T extends Record<string, any>>({
     const handleSort = useCallback(
         (e: { sortField: string; sortOrder: 1 | -1 | 0 | null | undefined }) => {
             if (lazy && onLazyLoad && externalLazyParams) {
-                onLazyLoad({ ...externalLazyParams, sortField: e.sortField, sortOrder: e.sortOrder });
+                // Sorting is done by the API; a new sort goes back to the first page.
+                onLazyLoad({ ...externalLazyParams, first: 0, page: 0, sortField: e.sortField || undefined, sortOrder: e.sortOrder ?? null });
             }
         },
         [lazy, onLazyLoad, externalLazyParams],
@@ -152,7 +156,8 @@ export function DataTable<T extends Record<string, any>>({
     if (loading) return <TableSkeleton cols={columns.length} />;
 
     const total = totalRecords ?? data.length;
-    const showPaginator = total > rows;
+    // Lazy tables always show the footer so the records-per-page choice stays reachable.
+    const showPaginator = lazy ? total > 0 : total > rows;
     const visibleData = lazy ? data : data.slice(first, first + rows);
 
     const tablePt = {
@@ -182,11 +187,14 @@ export function DataTable<T extends Record<string, any>>({
             <div className="flex-1 min-h-0 overflow-auto relative">
                 <PrimeDataTable
                     value={visibleData}
+                    // lazy: rows arrive sorted and paged from the API; PrimeReact must not re-sort them.
+                    lazy={lazy}
                     loading={false}
                     onRowClick={(e) => onRowClick?.(e.data as T)}
                     onSort={lazy ? (e: any) => handleSort(e) : undefined}
                     sortField={lazy ? externalLazyParams?.sortField : undefined}
                     sortOrder={(lazy ? (externalLazyParams?.sortOrder ?? null) : undefined) as any}
+                    removableSort={lazy}
                     expandedRows={expandedRows}
                     onRowToggle={onRowToggle}
                     rowExpansionTemplate={rowExpansionTemplate}
@@ -202,6 +210,7 @@ export function DataTable<T extends Record<string, any>>({
                             field={col.key || col.field}
                             header={col.header}
                             sortable={col.sortable}
+                            sortField={lazy ? col.sortKey ?? col.key ?? col.field : undefined}
                             style={col.width ? { width: col.width } : undefined}
                             body={(rowData) =>
                                 col.render
@@ -229,7 +238,7 @@ export function DataTable<T extends Record<string, any>>({
                         first={first}
                         rows={rows}
                         totalRecords={total}
-                        rowsPerPageOptions={[10, 20, 50, 100]}
+                        rowsPerPageOptions={[...TABLE_PAGE_SIZE_OPTIONS]}
                         onPageChange={handlePageChange}
                         template="RowsPerPageDropdown PrevPageLink PageLinks NextPageLink"
                         className="!p-0 !bg-transparent border-0"
