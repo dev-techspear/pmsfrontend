@@ -122,6 +122,8 @@ export const ROUTES = {
     FORGOT_PASSWORD: '/forgot-password',
     RESET_PASSWORD: '/reset-password',
     DASHBOARD: '/',
+    SETTINGS: '/settings',
+    MCP_SETUP_GUIDE: '/settings/mcp-guide',
 } as const;
 
 export const STORAGE_KEYS = {
@@ -363,4 +365,35 @@ export const MCP = {
     ],
     DEFAULT_LIFETIME_DAYS: 90,
     NAME_REQUIRED_MESSAGE: 'A name is required.',
+    SERVER_NAME: 'spearpms',
+    TOKEN_PLACEHOLDER: '<YOUR_MCP_TOKEN>',
+    TOKEN_REQUIRED_MESSAGE: 'Paste an existing MCP token or create one above before testing.',
+    TOOL_PING: 'ping',
+    TOOL_PING_RESULT: 'ok',
+    CLIENTS: [
+        {
+            id: 'cursor',
+            label: 'Cursor',
+            configPath: '.cursor/mcp.json (or ~/.cursor/mcp.json)',
+            instructions: 'Add this server entry under mcpServers, then reload Cursor MCP settings.',
+        },
+        {
+            id: 'vscode',
+            label: 'VS Code',
+            configPath: '.vscode/mcp.json',
+            instructions: 'Save inside your workspace .vscode/mcp.json file and start the server from VS Code Copilot Chat.',
+        },
+        {
+            id: 'claude-code',
+            label: 'Claude Code',
+            configPath: 'CLI or .mcp.json',
+            instructions: 'Run this command in your terminal (or paste the .mcp.json block into your repo root).',
+        },
+        {
+            id: 'claude-desktop',
+            label: 'Claude Desktop',
+            configPath: 'claude_desktop_config.json',
+            instructions: 'Add this mcp-remote bridge entry to claude_desktop_config.json (requires Node.js 20+), then restart Claude Desktop.',
+        },
+    ] as const,
 } as const;
