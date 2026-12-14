@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { PageLayout } from '@/layouts/PageWrapper/PageLayout';
 import { Card } from '@/components/layout/Card';
 import { Button } from '@/components/forms/Button';
@@ -7,17 +8,19 @@ import { DropdownSelect } from '@/components/forms/DropdownSelect';
 import { TextAreaInput } from '@/components/forms/TextAreaInput';
 import { CheckboxInput } from '@/components/forms/CheckboxInput';
 import {
-  Users, Shield, Zap, Globe, Building, HelpCircle, Bell, Search, Save, KeyRound
+  Users, Shield, Zap, Globe, Building, HelpCircle, Bell, Search, Save, KeyRound, Terminal
 } from 'lucide-react';
 import { useAuth } from '@/auth/AuthProvider';
 import { settingsTabs } from '@/utils/permissions';
 import { McpTokensPanel } from '@/features/settings/components/McpTokensPanel';
+import { McpSetupGuidePanel } from '@/features/settings/components/McpSetupGuidePage';
 
 export function Settings() {
   const { user } = useAuth();
   const userRole = user?.role?.name;
+  const [searchParams] = useSearchParams();
 
-  const [activeTab, setActiveTab] = useState('personal');
+  const [activeTab, setActiveTab] = useState(() => searchParams.get('tab') || 'personal');
 
   const tabs = [
     { id: 'personal', label: 'Personal Profile', icon: Users, desc: 'Manage your public presence' },
@@ -25,7 +28,12 @@ export function Settings() {
     { id: 'localization', label: 'Localization', icon: Globe, desc: 'Language and date formats' },
     ...(settingsTabs.organization(user?.role) ? [{ id: 'organization', label: 'Organization', icon: Building, desc: 'Company branding and profile' }] : []),
     { id: 'security', label: 'Security', icon: Shield, desc: 'Password and authentication' },
-    ...(settingsTabs.mcp(user?.role) ? [{ id: 'mcp', label: 'MCP access', icon: KeyRound, desc: 'Tokens for IDE MCP clients' }] : []),
+    ...(settingsTabs.mcp(user?.role)
+      ? [
+          { id: 'mcp', label: 'MCP access', icon: KeyRound, desc: 'Tokens for IDE MCP clients' },
+          { id: 'mcp-guide', label: 'MCP setup guide', icon: Terminal, desc: 'Connect Cursor, VS Code, Claude' },
+        ]
+      : []),
     { id: 'automations', label: 'Automations', icon: Zap, desc: 'Workflow triggers and actions' },
   ];
 
@@ -240,7 +248,11 @@ export function Settings() {
               </div>
             )}
 
-            {activeTab === 'mcp' && settingsTabs.mcp(user?.role) && <McpTokensPanel />}
+            {activeTab === 'mcp' && settingsTabs.mcp(user?.role) && (
+              <McpTokensPanel onOpenGuide={() => setActiveTab('mcp-guide')} />
+            )}
+
+            {activeTab === 'mcp-guide' && settingsTabs.mcp(user?.role) && <McpSetupGuidePanel />}
 
             {activeTab === 'automations' && (
               <div className="h-full flex flex-col items-center justify-center text-center animate-in fade-in duration-700 max-w-lg mx-auto">

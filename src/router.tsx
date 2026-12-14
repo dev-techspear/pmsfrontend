@@ -5,6 +5,7 @@ import { Dashboard } from '@/features/dashboard/components/Dashboard';
 import { AppOverlayLoader } from '@/components/feedback/Loader/AppOverlayLoader';
 import { ProtectedRoute } from '@/components/core/ProtectedRoute';
 import { UnauthorizedPage } from '@/components/core/UnauthorizedPage';
+import { MCP, ROUTES as APP_ROUTES } from '@/constants/constants';
 import { ROLES } from '@/utils/permissions';
 
 const PM_ONLY = [ROLES.ADMIN];
@@ -68,6 +69,7 @@ const MilestoneEditView = React.lazy(() => import('@/features/milestones/compone
 const Notifications = React.lazy(() => import('@/features/notifications/components/Notifications').then(v => ({ default: v.Notifications })));
 const NotificationSettings = React.lazy(() => import('@/features/notifications/components/NotificationSettings').then(v => ({ default: v.NotificationSettings })));
 const Settings = React.lazy(() => import('@/features/settings/components/Settings').then(v => ({ default: v.Settings })));
+const McpSetupGuidePage = React.lazy(() => import('@/features/settings/components/McpSetupGuidePage').then(v => ({ default: v.McpSetupGuidePage })));
 const ChatInbox = React.lazy(() => import('@/features/chat/components/ChatInbox').then(v => ({ default: v.ChatInbox })));
 const Profile = React.lazy(() => import('@/features/users/components/Profile').then(v => ({ default: v.Profile })));
 
@@ -275,6 +277,9 @@ export function AppRouter() {
                         <Route path="/notification-settings" element={<NotificationSettings />} />
                         <Route path="/settings" element={
                             <ProtectedRoute requiredPermission="settings-view"><Settings /></ProtectedRoute>
+                        } />
+                        <Route path={APP_ROUTES.MCP_SETUP_GUIDE} element={
+                            <ProtectedRoute requiredPermission={MCP.PERMISSION}><McpSetupGuidePage /></ProtectedRoute>
                         } />
                         <Route path="/profile" element={<Profile />} />
                     </Routes>

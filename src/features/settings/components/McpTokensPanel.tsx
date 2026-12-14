@@ -1,12 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
-import { Copy, KeyRound, Plus, Trash2, X } from 'lucide-react';
+import { Copy, KeyRound, Plus, Terminal, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/forms/Button';
 import { TextInput } from '@/components/forms/TextInput';
 import { FormField } from '@/components/forms/FormField';
-import { api } from '@/api/client';
-import { MCP } from '@/constants/constants';
+import { MCP, ROUTES } from '@/constants/constants';
 import { useToast } from '@/providers/ToastContext';
 import {
   MCP_TOKEN_DEFAULT_LIFETIME_DAYS,
@@ -14,6 +13,7 @@ import {
   McpTokenCreated,
   mcpTokensService,
 } from '@/api/services/mcpTokens.service';
+import { resolveMcpEndpointUrl } from './mcpSetupConfig';
 
 const fmt = (d?: string | null) => {
   try {
@@ -29,8 +29,7 @@ const errMsg = (e: unknown, fallback: string) => {
 };
 
 /** The MCP server sits at the API root (not under /api/v1), on the same host as the API. */
-export const mcpEndpointUrl = () =>
-  new URL(MCP.ENDPOINT_PATH, new URL(String(api.defaults.baseURL ?? ''), window.location.origin).origin).toString();
+export const mcpEndpointUrl = () => resolveMcpEndpointUrl();
 
 function SecretRevealModal({
   created,
@@ -95,7 +94,7 @@ function SecretRevealModal({
   );
 }
 
-export function McpTokensPanel() {
+export function McpTokensPanel({ onOpenGuide }: { onOpenGuide?: () => void } = {}) {
   const { showToast } = useToast();
   const queryClient = useQueryClient();
   const [name, setName] = useState('');
@@ -149,11 +148,32 @@ export function McpTokensPanel() {
 
   return (
     <div className="max-w-3xl animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="mb-10">
-        <h1 className="text-3xl font-black tracking-tight text-slate-900 dark:text-white">MCP access</h1>
-        <p className="mt-2 text-[15px] text-slate-500">
-          Create personal access tokens for IDE MCP clients. The full token is shown once at creation. Read only is the safe default; choose read and write only for a client you trust to change data.
-        </p>
+      <div className="mb-10 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h1 className="text-3xl font-black tracking-tight text-slate-900 dark:text-white">MCP access</h1>
+          <p className="mt-2 text-[15px] text-slate-500">
+            Create personal access tokens for IDE MCP clients. The full token is shown once at creation. Read only is the safe default; choose read and write only for a client you trust to change data.
+          </p>
+        </div>
+        {onOpenGuide ? (
+          <Button
+            type="button"
+            variant="secondary"
+            className="!rounded-2xl shrink-0"
+            onClick={onOpenGuide}
+          >
+            <Terminal className="h-4 w-4" />
+            IDE setup guide
+          </Button>
+        ) : (
+          <a
+            href={ROUTES.MCP_SETUP_GUIDE}
+            className="inline-flex shrink-0 items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 shadow-sm transition-colors hover:border-brand-teal-500 hover:text-brand-teal-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+          >
+            <Terminal className="h-4 w-4" />
+            IDE setup guide
+          </a>
+        )}
       </div>
 
       <form
