@@ -197,6 +197,7 @@ export const ASSISTANT = {
     REQUEST_TIMEOUT_MS: 60_000,
     TIMEOUT_MESSAGE: 'The assistant took too long to respond. Please try again.',
     QUERY_KEY: 'assistant-session',
+    CATEGORY: 'Assistant',
     PERMISSION: 'assistant-use',
     MAX_MESSAGE_LENGTH: 2000,
     HISTORY_LIMIT: 50,
@@ -345,7 +346,10 @@ export const PROJECT_CHART_COLORS = {
 } as const;
 
 export const MCP = {
+    CATEGORY: 'MCP',
     PERMISSION: 'mcp-use',
+    PERMISSION_LABEL: 'Use the PMS MCP server',
+    PERMISSION_DESCRIPTION: 'Connect IDE MCP clients and manage personal access tokens',
     /** The MCP server is mounted at the API root, not under /api/v1. */
     ENDPOINT_PATH: '/mcp',
     SCOPES: { READ: 'read', WRITE: 'write' },

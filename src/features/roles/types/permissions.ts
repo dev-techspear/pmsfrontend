@@ -47,6 +47,6 @@ export const availablePermissions: Permission[] = [
   { id: 'role-manage', category: 'Administration', name: 'Manage Roles', description: 'Create, edit and delete roles' },
   { id: 'automation-manage', category: 'Administration', name: 'Manage Automation', description: 'Create and manage automation rules' },
   { id: 'audit-view', category: 'Audit', name: 'View Audit Log', description: 'Read the audit log of changes made in the system' },
-  { id: ASSISTANT.PERMISSION, category: 'Assistant', name: 'Use the Assistant', description: 'Open and interact with the PMS Assistant' },
-  { id: MCP.PERMISSION, category: 'MCP', name: 'Use MCP tokens', description: 'Create and revoke personal access tokens for IDE MCP clients' },
+  { id: ASSISTANT.PERMISSION, category: ASSISTANT.CATEGORY, name: 'Use the Assistant', description: 'Open and interact with the PMS Assistant' },
+  { id: MCP.PERMISSION, category: MCP.CATEGORY, name: MCP.PERMISSION_LABEL, description: MCP.PERMISSION_DESCRIPTION },
 ];
