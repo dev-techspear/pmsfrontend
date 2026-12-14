@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Button } from 'primereact/button';
 import { Checkbox } from 'primereact/checkbox';
 import { Dropdown } from 'primereact/dropdown';
-import { VIEW_LEVEL_OPTIONS } from '@/constants/constants';
+import { ASSISTANT, MCP, VIEW_LEVEL_OPTIONS } from '@/constants/constants';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { availablePermissions, Permission } from '../../types/permissions';
 
@@ -24,8 +24,8 @@ const CATEGORY_COLORS: Record<string, string> = {
   'Teams': 'bg-indigo-50 border-indigo-200 dark:bg-indigo-950/30 dark:border-indigo-800/50',
   'Reports': 'bg-teal-50 border-teal-200 dark:bg-teal-950/30 dark:border-teal-800/50',
   'Audit': 'bg-orange-50 border-orange-200 dark:bg-orange-950/30 dark:border-orange-800/50',
-  'Assistant': 'bg-sky-50 border-sky-200 dark:bg-sky-950/30 dark:border-sky-800/50',
-  'MCP': 'bg-violet-50 border-violet-200 dark:bg-violet-950/30 dark:border-violet-800/50',
+  [ASSISTANT.CATEGORY]: 'bg-sky-50 border-sky-200 dark:bg-sky-950/30 dark:border-sky-800/50',
+  [MCP.CATEGORY]: 'bg-violet-50 border-violet-200 dark:bg-violet-950/30 dark:border-violet-800/50',
   'Chat': 'bg-fuchsia-50 border-fuchsia-200 dark:bg-fuchsia-950/30 dark:border-fuchsia-800/50',
   'Administration': 'bg-slate-50 border-slate-200 dark:bg-slate-900/40 dark:border-slate-800/50',
 };

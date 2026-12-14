@@ -10,11 +10,11 @@ import { SectionLoadingIndicator } from '@/components/feedback/Loader/SectionLoa
 import {
     Shield, Check, X, Save, RotateCcw,
     ChevronRight, ChevronDown, Lock, Info,
-    LayoutGrid, ListTodo, Bug, Clock, Users, BarChart3, Settings, Bot
+    LayoutGrid, ListTodo, Bug, Clock, Users, BarChart3, Settings, Bot, KeyRound, MessageSquare
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Dropdown } from 'primereact/dropdown';
-import { VIEW_LEVEL_OPTIONS } from '@/constants/constants';
+import { ASSISTANT, MCP, VIEW_LEVEL_OPTIONS } from '@/constants/constants';
 
 // Mapping categories to icons for the sidebar/list
 const categoryIcons: Record<string, any> = {
@@ -25,8 +25,11 @@ const categoryIcons: Record<string, any> = {
     'Time Tracking': <Clock size={16} />,
     'Users': <Users size={16} />,
     'Teams': <Users size={16} />,
+    'Chat': <MessageSquare size={16} />,
     'Reports': <BarChart3 size={16} />,
-    'Assistant': <Bot size={16} />,
+    'Audit': <Shield size={16} />,
+    [ASSISTANT.CATEGORY]: <Bot size={16} />,
+    [MCP.CATEGORY]: <KeyRound size={16} />,
     'Administration': <Settings size={16} />,
 };
 
@@ -260,6 +263,9 @@ export function PermissionsMatrixView() {
                                                                     )
                                                                 ) : (
                                                                     <button
+                                                                        type="button"
+                                                                        aria-label={`${p.name} for ${role.name}`}
+                                                                        aria-pressed={Boolean(isAdmin || val)}
                                                                         onClick={() => togglePermission(role.id, p.id)}
                                                                         disabled={isAdmin}
                                                                         className={`w-6 h-6 mx-auto rounded-md border-2 flex items-center justify-center transition-all ${isAdmin
