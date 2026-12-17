@@ -77,6 +77,8 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes('node_modules')) {
+            // Word and Excel preview libraries load with the preview modal, not with the app.
+            if (/node_modules[\\/](docx-preview|jszip|lie|immediate|pako|readable-stream|core-util-is|isarray|process-nextick-args|safe-buffer|string_decoder|util-deprecate|setimmediate|read-excel-file|fflate|saxen|unzipper-esm|worker-f)[\\/]/.test(id)) return 'vendor-preview';
             if (id.includes('recharts')) return 'vendor-charts';
             if (id.includes('framer-motion')) return 'vendor-animation';
             if (id.includes('primereact')) return 'vendor-prime';
