@@ -1,6 +1,6 @@
 import { TextAreaInput } from "@/components/forms/TextAreaInput";
 import { TextInput } from "@/components/forms/TextInput";
-import React, { useRef, useState, useCallback } from 'react';
+import React, { lazy, Suspense, useRef, useState, useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { documentsService, Document } from '@/api/services/documents.service';
 import { useToast } from '@/providers/ToastContext';
@@ -14,6 +14,10 @@ import {
 import { format } from 'date-fns';
 import { ShareWithPicker, ShareValue, EVERYONE } from './ShareWithPicker';
 import { DOCUMENT_ACCEPT, DOCUMENT_MAX_MB } from '@/features/projects/constants/sharing';
+import { openDocumentFile } from './document-preview/openDocumentFile';
+
+// Loaded on first use: it carries the Word and Excel renderers.
+const DocumentPreviewModal = lazy(() => import('./document-preview/DocumentPreviewModal').then(m => ({ default: m.DocumentPreviewModal })));
 
 const API_BASE = (import.meta.env.VITE_API_URL ?? 'http://localhost:8000/api/v1').replace(/\/api\/v1$/, '');
 const resolveUrl = (url: string) => (url?.startsWith('http') ? url : `${API_BASE}${url}`);
@@ -190,40 +194,21 @@ interface DocCardProps {
   doc: Document;
   onDelete: (id: number) => void;
   onManage: (doc: Document) => void;
+  onPreview: (doc: Document) => void;
   deleting: boolean;
 }
 
-function DocCard({ doc, onDelete, onManage, deleting }: DocCardProps) {
+function DocCard({ doc, onDelete, onManage, onPreview, deleting }: DocCardProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const { showToast } = useToast();
   const { icon: Icon, color, bg } = getFileIcon(doc.file_type);
   const isLink = !doc.has_file && (doc.file_type === 'url' || !!doc.file_url?.startsWith('http'));
   const canManage = doc.can_manage !== false;
 
-  // Files are never reachable by a permanent URL. The server checks sharing first and returns a
-  // short-lived storage link; the auth token is never put in a URL.
-  const openFile = async (mode: 'view' | 'download') => {
-    // Open the tab inside the click so popup blockers allow it, then point it at the link.
-    const tab = mode === 'view' ? window.open('', '_blank') : null;
-    try {
-      const { url } = await documentsService.getDownloadUrl(doc.id, mode === 'view');
-      if (tab) {
-        tab.location.href = url;
-      } else {
-        const a = document.createElement('a');
-        a.href = url;
-        a.rel = 'noreferrer';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-      }
-    } catch {
-      tab?.close();
-      showToast('error', 'Error', 'Could not open this document.');
-    }
-  };
+  const download = () =>
+    openDocumentFile(doc.id, 'download').catch(() => showToast('error', 'Error', 'Could not open this document.'));
 
-  const openPrimary = () => (isLink ? window.open(doc.file_url, '_blank', 'noopener,noreferrer') : openFile('view'));
+  const openPrimary = () => (isLink ? window.open(doc.file_url, '_blank', 'noopener,noreferrer') : onPreview(doc));
   const menuItem = 'w-full flex items-center gap-2 px-3 py-2.5 text-[12px] font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors';
 
   return (
@@ -235,7 +220,11 @@ function DocCard({ doc, onDelete, onManage, deleting }: DocCardProps) {
         boxShadow: 'var(--shadow-sm, 0 1px 4px rgba(0,0,0,0.06))'
       }}
     >
-      <div className="h-20 flex items-center justify-center relative overflow-hidden" style={{ background: bg }}>
+      <div
+        className="h-20 flex items-center justify-center relative overflow-hidden cursor-pointer"
+        style={{ background: bg }}
+        onClick={openPrimary}
+      >
         <Icon size={36} color={color} strokeWidth={1.5} />
         <div className="absolute inset-0 flex items-center justify-center gap-3 opacity-0 group-hover:opacity-100 transition-opacity" style={{ background: `${bg}cc` }}>
           <div
@@ -248,7 +237,7 @@ function DocCard({ doc, onDelete, onManage, deleting }: DocCardProps) {
           </div>
           {!isLink && (
             <div
-              onClick={e => { e.stopPropagation(); openFile('download'); }}
+              onClick={e => { e.stopPropagation(); download(); }}
               className="cursor-pointer w-9 h-9 rounded-xl flex items-center justify-center shadow-md transition-transform hover:scale-110"
               style={{ background: '#0f172a', color: '#fff' }}
               title="Download"
@@ -301,7 +290,7 @@ function DocCard({ doc, onDelete, onManage, deleting }: DocCardProps) {
               <Eye size={13} /> {isLink ? 'Open link' : 'View'}
             </Button>
             {!isLink && (
-              <Button onClick={() => { openFile('download'); setMenuOpen(false); }} className={menuItem} style={{ color: 'var(--text-primary)' }}>
+              <Button onClick={() => { download(); setMenuOpen(false); }} className={menuItem} style={{ color: 'var(--text-primary)' }}>
                 <Download size={13} /> Download
               </Button>
             )}
@@ -378,6 +367,7 @@ export function ProjectDocumentsTab({ projectId }: ProjectDocumentsTabProps) {
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
   const [managing, setManaging] = useState<Document | null>(null);
+  const [previewing, setPreviewing] = useState<Document | null>(null);
   const [savingShare, setSavingShare] = useState(false);
 
   const { data: docs = [], isLoading, refetch } = useQuery<Document[]>({
@@ -561,6 +551,7 @@ export function ProjectDocumentsTab({ projectId }: ProjectDocumentsTabProps) {
               doc={doc}
               onDelete={handleDelete}
               onManage={setManaging}
+              onPreview={setPreviewing}
               deleting={deletingId === doc.id}
             />
           ))}
@@ -577,6 +568,11 @@ export function ProjectDocumentsTab({ projectId }: ProjectDocumentsTabProps) {
           onConfirm={confirmUpload}
           onClose={() => !uploading && setPendingFiles([])}
         />
+      )}
+      {previewing && (
+        <Suspense fallback={null}>
+          <DocumentPreviewModal doc={previewing} onClose={() => setPreviewing(null)} />
+        </Suspense>
       )}
       {managing && (
         <ShareDialog

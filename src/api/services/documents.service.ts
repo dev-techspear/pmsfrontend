@@ -1,5 +1,6 @@
 import { api } from '@/api/client';
 import { User } from '@/api/services/users.service';
+import { PREVIEW_TIMEOUT_MS } from '@/features/projects/constants/documentPreview';
 
 export interface Document {
     id: number;
@@ -15,6 +16,8 @@ export interface Document {
     updated_at: string;
     /** True when the bytes live in storage (as opposed to a link-only document). */
     has_file?: boolean;
+    /** Stored file name, for uploaded files only. */
+    file_name?: string | null;
     /** False = every project viewer can open it; true = only the shared roles/people. */
     restrict_access?: boolean;
     shared_role_ids?: number[];
@@ -100,6 +103,12 @@ export const documentsService = {
     /** Short-lived storage link, minted only after the server has checked the caller may see the file. */
     getDownloadUrl: async (id: number, inline = false): Promise<{ file_name: string; url: string }> => {
         const { data } = await api.get(`/documents/${id}/download`, { params: { inline } });
+        return data;
+    },
+
+    /** The file's bytes for the in-app preview (same sharing check as download). */
+    getContent: async (id: number): Promise<Blob> => {
+        const { data } = await api.get(`/documents/${id}/content`, { responseType: 'blob', timeout: PREVIEW_TIMEOUT_MS });
         return data;
     },
 
