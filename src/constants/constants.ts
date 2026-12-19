@@ -362,5 +362,49 @@ export const MCP = {
         { days: 365, label: '365 days' },
     ],
     DEFAULT_LIFETIME_DAYS: 90,
+    NON_ADMIN_WRITE_MAX_LIFETIME_DAYS: 30,
+    NON_ADMIN_WRITE_LIFETIME_HINT: 'Read and write tokens for non-admin roles are limited to 30 days.',
     NAME_REQUIRED_MESSAGE: 'A name is required.',
+    TOKEN_FORM_FIELDS: [
+        { name: 'name', htmlFor: 'mcp-token-name', label: 'Name', required: true },
+        { name: 'scope', htmlFor: 'mcp-token-scope', label: 'Access', required: false },
+        { name: 'expiresInDays', htmlFor: 'mcp-token-expiry', label: 'Expires in', required: false },
+    ],
+    TOOL_LABELS: {
+        ping: 'Check connection',
+        whoami: 'View current user',
+        lookups: 'View status and priority options',
+        projects: 'View projects',
+        project_get: 'View project details',
+        project_summary: 'View project summary',
+        tasks: 'View tasks',
+        task_get: 'View task details',
+        task_lists: 'View task lists',
+        my_work: 'View my assigned work',
+        milestones: 'View milestones',
+        issues: 'View issues',
+        time_logs: 'View time logs',
+        users: 'View team members',
+        create_task: 'Create tasks',
+        bulk_create_tasks: 'Create tasks in bulk',
+        update_task: 'Update tasks',
+        change_status: 'Change task status',
+        assign: 'Assign tasks',
+        set_dates: 'Set task dates',
+        set_priority: 'Set task priority',
+        add_comment: 'Add comments',
+        place_task: 'Move tasks between lists',
+        change_project_status: 'Change project status',
+        create_milestone: 'Create milestones',
+        update_milestone: 'Update milestones',
+        create_task_list: 'Create task lists',
+        update_task_list: 'Update task lists',
+    },
 } as const;
+
+export function formatMcpToolLabel(tool: string): string {
+    const mapped = (MCP.TOOL_LABELS as Record<string, string>)[tool];
+    if (mapped) return mapped;
+    const words = tool.replace(/_/g, ' ').trim();
+    return words ? words.charAt(0).toUpperCase() + words.slice(1) : tool;
+}

@@ -1,16 +1,19 @@
 import React, { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
-import { Copy, KeyRound, Plus, Trash2, X } from 'lucide-react';
+import { Copy, KeyRound, Plus, Shield, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/forms/Button';
 import { TextInput } from '@/components/forms/TextInput';
 import { FormField } from '@/components/forms/FormField';
 import { api } from '@/api/client';
-import { MCP } from '@/constants/constants';
+import { formatMcpToolLabel, MCP } from '@/constants/constants';
+import { useAuth } from '@/auth/AuthProvider';
+import { isAdmin, settingsTabs } from '@/utils/permissions';
 import { useToast } from '@/providers/ToastContext';
 import {
+  getAllowedMcpLifetimeOptions,
   MCP_TOKEN_DEFAULT_LIFETIME_DAYS,
-  MCP_TOKEN_LIFETIME_OPTIONS,
+  MCP_TOKEN_FORM_FIELDS,
   McpTokenCreated,
   mcpTokensService,
 } from '@/api/services/mcpTokens.service';
@@ -96,6 +99,7 @@ function SecretRevealModal({
 }
 
 export function McpTokensPanel() {
+  const { user } = useAuth();
   const { showToast } = useToast();
   const queryClient = useQueryClient();
   const [name, setName] = useState('');
@@ -104,9 +108,30 @@ export function McpTokensPanel() {
   const [nameError, setNameError] = useState('');
   const [created, setCreated] = useState<McpTokenCreated | null>(null);
 
+  const canAccessMcp = !user || settingsTabs.mcp(user.role);
+  const adminUser = isAdmin(user?.role?.name);
+  const lifetimeOptions = getAllowedMcpLifetimeOptions(scopeKey, adminUser);
+  const showNonAdminWriteCap = scopeKey === MCP.SCOPES.WRITE && !adminUser;
+
+  const fieldByName = Object.fromEntries(
+    MCP_TOKEN_FORM_FIELDS.map((field) => [field.name, field])
+  ) as Record<(typeof MCP_TOKEN_FORM_FIELDS)[number]['name'], (typeof MCP_TOKEN_FORM_FIELDS)[number]>;
+
   const { data: tokens = [], isLoading } = useQuery({
     queryKey: ['mcp', 'tokens'],
     queryFn: mcpTokensService.list,
+    enabled: canAccessMcp,
+  });
+
+  const {
+    data: allowedTools = [],
+    isLoading: isToolsLoading,
+    isError: isToolsError,
+    refetch: refetchTools,
+  } = useQuery({
+    queryKey: ['mcp', 'tools'],
+    queryFn: mcpTokensService.tools,
+    enabled: canAccessMcp,
   });
 
   const createMutation = useMutation({
@@ -136,6 +161,14 @@ export function McpTokensPanel() {
     [tokens],
   );
 
+  const handleScopeChange = (nextScopeKey: string) => {
+    setScopeKey(nextScopeKey);
+    const allowed = getAllowedMcpLifetimeOptions(nextScopeKey, adminUser);
+    if (!allowed.some((opt) => opt.days === expiresInDays)) {
+      setExpiresInDays(allowed[0]?.days ?? MCP.NON_ADMIN_WRITE_MAX_LIFETIME_DAYS);
+    }
+  };
+
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
@@ -144,8 +177,15 @@ export function McpTokensPanel() {
     }
     setNameError('');
     const scopes = [...(MCP.SCOPE_OPTIONS.find((o) => o.key === scopeKey)?.scopes ?? [MCP.SCOPES.READ])];
-    createMutation.mutate({ name: name.trim(), expires_in_days: expiresInDays, scopes });
+    const effectiveExpiresInDays = lifetimeOptions.some((opt) => opt.days === expiresInDays)
+      ? expiresInDays
+      : (lifetimeOptions[0]?.days ?? MCP.NON_ADMIN_WRITE_MAX_LIFETIME_DAYS);
+    createMutation.mutate({ name: name.trim(), expires_in_days: effectiveExpiresInDays, scopes });
   };
+
+  if (!canAccessMcp) {
+    return null;
+  }
 
   return (
     <div className="max-w-3xl animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -161,21 +201,30 @@ export function McpTokensPanel() {
         className="mb-10 space-y-6 rounded-3xl border border-slate-100 bg-slate-50/50 p-8 dark:border-slate-800 dark:bg-slate-800/20"
       >
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
-          <FormField label="Name" htmlFor="mcp-token-name" required error={nameError || null}>
+          <FormField
+            label={fieldByName.name.label}
+            htmlFor={fieldByName.name.htmlFor}
+            required={fieldByName.name.required}
+            error={nameError || null}
+          >
             <TextInput
-              id="mcp-token-name"
+              id={fieldByName.name.htmlFor}
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Cursor on laptop"
-              aria-required="true"
+              aria-required={fieldByName.name.required}
               className="h-12 rounded-xl border-slate-200 dark:border-slate-700"
             />
           </FormField>
-          <FormField label="Access" htmlFor="mcp-token-scope">
+          <FormField
+            label={fieldByName.scope.label}
+            htmlFor={fieldByName.scope.htmlFor}
+            required={fieldByName.scope.required}
+          >
             <select
-              id="mcp-token-scope"
+              id={fieldByName.scope.htmlFor}
               value={scopeKey}
-              onChange={(e) => setScopeKey(e.target.value)}
+              onChange={(e) => handleScopeChange(e.target.value)}
               className="h-12 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-[14px] text-slate-700 outline-none focus:border-brand-teal-500 focus:ring-2 focus:ring-brand-teal-500/50 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-200"
             >
               {MCP.SCOPE_OPTIONS.map((opt) => (
@@ -185,14 +234,23 @@ export function McpTokensPanel() {
               ))}
             </select>
           </FormField>
-          <FormField label="Expires in" htmlFor="mcp-token-expiry">
+          <FormField
+            label={fieldByName.expiresInDays.label}
+            htmlFor={fieldByName.expiresInDays.htmlFor}
+            required={fieldByName.expiresInDays.required}
+            hint={showNonAdminWriteCap ? MCP.NON_ADMIN_WRITE_LIFETIME_HINT : undefined}
+          >
             <select
-              id="mcp-token-expiry"
-              value={expiresInDays}
+              id={fieldByName.expiresInDays.htmlFor}
+              value={
+                lifetimeOptions.some((opt) => opt.days === expiresInDays)
+                  ? expiresInDays
+                  : (lifetimeOptions[0]?.days ?? MCP.NON_ADMIN_WRITE_MAX_LIFETIME_DAYS)
+              }
               onChange={(e) => setExpiresInDays(Number(e.target.value))}
               className="h-12 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-[14px] text-slate-700 outline-none focus:border-brand-teal-500 focus:ring-2 focus:ring-brand-teal-500/50 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-200"
             >
-              {MCP_TOKEN_LIFETIME_OPTIONS.map((opt) => (
+              {lifetimeOptions.map((opt) => (
                 <option key={opt.days} value={opt.days}>
                   {opt.label}
                 </option>
@@ -210,6 +268,43 @@ export function McpTokensPanel() {
           {createMutation.isPending ? 'Creating…' : 'Create token'}
         </Button>
       </form>
+
+      <div className="mb-10 overflow-hidden rounded-3xl border border-slate-200 shadow-sm dark:border-slate-800">
+        <div className="flex items-center gap-2 border-b border-slate-100 px-6 py-4 dark:border-slate-800">
+          <Shield className="h-4 w-4 text-brand-teal-600" />
+          <h2 className="text-[14px] font-black uppercase tracking-widest text-slate-500">
+            What your token can do
+          </h2>
+        </div>
+        {isToolsLoading ? (
+          <p className="px-6 py-6 text-sm text-slate-500">Loading allowed actions…</p>
+        ) : isToolsError ? (
+          <div className="flex items-center justify-between gap-4 px-6 py-6">
+            <p className="text-sm text-red-600">Could not load allowed actions.</p>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => refetchTools()}
+              className="!rounded-xl px-4 py-2 text-xs font-bold"
+            >
+              Retry
+            </Button>
+          </div>
+        ) : allowedTools.length === 0 ? (
+          <p className="px-6 py-6 text-sm text-slate-500">No MCP actions are available for your role.</p>
+        ) : (
+          <ul className="flex flex-wrap gap-2 px-6 py-5">
+            {allowedTools.map((tool) => (
+              <li
+                key={tool}
+                className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-200"
+              >
+                {formatMcpToolLabel(tool)}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
 
       <div className="overflow-hidden rounded-3xl border border-slate-200 shadow-sm dark:border-slate-800">
         <div className="flex items-center gap-2 border-b border-slate-100 px-6 py-4 dark:border-slate-800">

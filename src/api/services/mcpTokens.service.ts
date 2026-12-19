@@ -3,7 +3,16 @@ import { MCP } from '@/constants/constants';
 
 export const MCP_TOKEN_LIFETIME_OPTIONS = MCP.LIFETIME_OPTIONS;
 export const MCP_TOKEN_DEFAULT_LIFETIME_DAYS = MCP.DEFAULT_LIFETIME_DAYS;
+export const MCP_NON_ADMIN_WRITE_MAX_LIFETIME_DAYS = MCP.NON_ADMIN_WRITE_MAX_LIFETIME_DAYS;
+export const MCP_TOKEN_FORM_FIELDS = MCP.TOKEN_FORM_FIELDS;
 export const MCP_USE_PERMISSION = MCP.PERMISSION;
+
+export function getAllowedMcpLifetimeOptions(scopeKey: string, isAdminUser: boolean) {
+  if (scopeKey === MCP.SCOPES.WRITE && !isAdminUser) {
+    return MCP.LIFETIME_OPTIONS.filter((opt) => opt.days <= MCP.NON_ADMIN_WRITE_MAX_LIFETIME_DAYS);
+  }
+  return MCP.LIFETIME_OPTIONS;
+}
 
 export interface McpTokenListItem {
   id: number;
@@ -43,6 +52,10 @@ export const mcpTokensService = {
     return data;
   },
 
+  tools: async (): Promise<string[]> => {
+    const { data } = await api.get<{ tools?: string[] }>('/mcp/tools');
+    return data?.tools ?? [];
+  },
   revoke: async (id: number): Promise<void> => {
     await api.post(`/mcp/tokens/${id}/revoke`);
   },
